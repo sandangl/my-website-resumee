@@ -1,0 +1,918 @@
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/600.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+:root {
+  --bg: #14151a;
+  --bg-elevated: #1b1d24;
+  --bg-hover: #232630;
+  --border: #2c303d;
+  --fg: #e6dfd3;
+  --fg-muted: #b4aea3;
+  --fg-subtle: #948f85;
+  --accent: #dca561;
+
+  --ansi-0: #2a2c36;
+  --ansi-1: #e46876;
+  --ansi-2: #98bb6c;
+  --ansi-3: #dca561;
+  --ansi-4: #7fb4ca;
+  --ansi-5: #957fb8;
+  --ansi-6: #7aa89f;
+  --ansi-7: #dcd7ba;
+
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 3px;
+  --transition-theme: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.62;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--transition-theme), color var(--transition-theme);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--fg);
+}
+
+/* Custom subtle scrollbars tuned to active palette */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-subtle);
+}
+
+/* Full-bleed borderless GPU terminal viewport */
+.terminal {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--bg);
+  transition: background-color var(--transition-theme);
+}
+
+.terminal-scroll {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(20px, 3.4vw, 44px) clamp(18px, 4vw, 52px) clamp(48px, 8vh, 88px);
+}
+
+.terminal-history {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Executed command echo line */
+.history-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cmd-echo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cmd-echo-text {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* Authentic minimal zsh prompt */
+.prompt-prefix {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  white-space: nowrap;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.prompt-user {
+  color: var(--ansi-2);
+  font-weight: 600;
+}
+
+.prompt-at {
+  color: var(--fg-subtle);
+}
+
+.prompt-host {
+  color: var(--ansi-4);
+  font-weight: 600;
+}
+
+.prompt-cwd {
+  color: var(--accent);
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+.prompt-symbol {
+  color: var(--fg-muted);
+  margin-left: 8px;
+}
+
+/* Live interactive prompt row (flows organically in terminal scrollback) */
+.prompt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.prompt-row.is-focused .prompt-symbol {
+  color: var(--accent);
+}
+
+.input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 140px;
+}
+
+.cmd-input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fg);
+  caret-color: transparent;
+  font: inherit;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.cmd-input::placeholder {
+  color: var(--fg-subtle);
+  opacity: 1;
+  padding-left: 1.45ch;
+}
+
+.cmd-input:focus-visible {
+  outline: none;
+}
+
+/* Tactile GPU-terminal block cursor */
+.term-cursor {
+  position: absolute;
+  top: 0.16em;
+  left: calc(var(--caret-ch, 0) * 1ch);
+  width: 0.62ch;
+  height: 1.24em;
+  background: transparent;
+  border: 1px solid var(--accent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.prompt-row.is-focused .term-cursor {
+  background: var(--accent);
+  border-color: var(--accent);
+  animation: cursor-blink 1.05s steps(1, end) infinite;
+}
+
+@keyframes cursor-blink {
+  0%,
+  55% {
+    opacity: 0.92;
+  }
+  56%,
+  100% {
+    opacity: 0.14;
+  }
+}
+
+.rprompt {
+  margin-left: auto;
+  color: var(--fg-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.cmd-ghost {
+  position: absolute;
+  inset: 0;
+  color: var(--fg-subtle);
+  opacity: 0.62;
+  pointer-events: none;
+  white-space: pre;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Subtle clickable command chips directly below prompt */
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.chip-btn {
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1;
+  padding: 6px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.chip-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.chip-btn:focus-visible,
+.cmd-link:focus-visible,
+.spec-link:focus-visible,
+.swatch-btn:focus-visible,
+.theme-pill:focus-visible,
+.term-anchor:focus-visible,
+.inline-copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================
+   Neofetch centerpiece: 3D Dot-Head (left) + Resume (right)
+   ========================================================== */
+.neofetch {
+  display: grid;
+  grid-template-columns: minmax(290px, 44%) minmax(310px, 1fr);
+  gap: clamp(22px, 3.6vw, 52px);
+  align-items: center;
+  padding: 4px 0 0;
+}
+
+.neofetch-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dothead-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3.85;
+  max-height: 410px;
+  min-height: 300px;
+  cursor: crosshair;
+  overflow: visible;
+}
+
+.dothead-webgl,
+.dothead-snapshot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dothead-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  text-align: center;
+}
+
+.dothead-action {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--fg-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--border);
+  cursor: pointer;
+}
+
+.dothead-action:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+/* Right column: authentic neofetch resume specs */
+.neofetch-specs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.neo-header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.neo-sample-tag {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg-subtle);
+}
+
+.neo-rule {
+  color: var(--border);
+  margin: 4px 0 12px;
+  user-select: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.neo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.neo-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.neo-key {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.neo-key::after {
+  content: ':';
+  color: var(--fg-subtle);
+}
+
+.neo-val {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+/* Restrained clickable spec rows (no default full-sentence underline clutter) */
+.spec-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.spec-link:hover,
+.spec-link:focus-visible {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
+}
+
+/* Raw flush ANSI neofetch color blocks (clickable theme switchers) */
+.neo-swatches-wrap {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.neo-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  width: fit-content;
+  padding-bottom: 5px;
+}
+
+.swatch-btn {
+  appearance: none;
+  border: 0;
+  width: 30px;
+  height: 17px;
+  padding: 0;
+  cursor: pointer;
+  position: relative;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+
+.swatch-btn:hover {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.swatch-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: -5px;
+  height: 2px;
+  background: var(--accent);
+}
+
+.neo-swatch-hint {
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+
+.neo-swatch-hint strong {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+
+/* ==========================================================
+   Terminal command output typography & layout
+   ========================================================== */
+.out-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 78ch;
+}
+
+.out-heading {
+  font-weight: 700;
+  color: var(--fg);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-top: 4px;
+}
+
+.out-line {
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.out-para {
+  margin: 0;
+  color: var(--fg);
+  max-width: 72ch;
+}
+
+.out-pre {
+  margin: 0;
+  font: inherit;
+  color: var(--fg);
+  white-space: pre-wrap;
+  padding: 12px 14px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.out-list {
+  margin: 2px 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--fg-muted);
+}
+
+.out-footnote {
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+  margin-top: 4px;
+}
+
+.kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kv-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 195px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.kv-key {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kv-val {
+  color: var(--fg);
+}
+
+/* Projects list */
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.project-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.project-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.project-name {
+  font-weight: 600;
+  color: var(--ansi-4);
+}
+
+.project-year {
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+
+.project-stack {
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.project-tagline {
+  color: var(--fg);
+  padding-left: 2px;
+}
+
+/* Resume timeline */
+.timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+}
+
+.timeline-period {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.timeline-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.timeline-role {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.timeline-meta {
+  font-size: 12.5px;
+  color: var(--fg-muted);
+  margin-bottom: 2px;
+}
+
+/* ls & tree */
+.ls-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+
+.ls-long-row,
+.tree-line {
+  white-space: pre;
+}
+
+/* Themes list */
+.theme-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.theme-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.theme-pill:hover,
+.theme-pill.is-active {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.theme-pill-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+}
+
+.theme-pill-accent {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* Inline clickable commands & anchors */
+.cmd-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+  text-underline-offset: 3px;
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+
+.cmd-link:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.term-anchor {
+  color: var(--ansi-4);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--ansi-4) 45%, transparent);
+}
+
+.term-anchor:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+
+.inline-copy {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+  cursor: pointer;
+}
+
+.inline-copy:hover {
+  color: var(--accent);
+}
+
+/* Semantic ANSI color utility classes */
+.tone-accent {
+  color: var(--accent);
+}
+
+.tone-green {
+  color: var(--ansi-2);
+}
+
+.tone-blue {
+  color: var(--ansi-4);
+}
+
+.tone-red {
+  color: var(--ansi-1);
+}
+
+.tone-amber {
+  color: var(--ansi-3);
+}
+
+.tone-muted {
+  color: var(--fg-muted);
+}
+
+.tone-subtle {
+  color: var(--fg-subtle);
+}
+
+/* Drag-and-drop 3D model overlay */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+  z-index: 40;
+}
+
+.drop-overlay.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.drop-box {
+  padding: 28px 36px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  text-align: center;
+}
+
+.drop-title {
+  color: var(--fg);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.drop-hint {
+  color: var(--fg-muted);
+  font-size: 12.5px;
+}
+
+/* Responsive adjustments — keeps full neofetch + swatches + live prompt + chips visible above 844px mobile fold */
+@media (max-width: 860px) {
+  .terminal-scroll {
+    padding: 14px 16px 36px;
+  }
+
+  .history-entry {
+    gap: 8px;
+  }
+
+  .neofetch {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 0;
+  }
+
+  .dothead-stage {
+    max-width: 215px;
+    min-height: 190px;
+    max-height: 200px;
+  }
+
+  .dothead-meta {
+    margin-top: -2px;
+    font-size: 11px;
+  }
+
+  .neo-header {
+    font-size: 13.5px;
+  }
+
+  .neo-rule {
+    margin: 2px 0 8px;
+    font-size: 12px;
+  }
+
+  .neo-list {
+    gap: 3px;
+  }
+
+  .neo-row {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.44;
+  }
+
+  .neo-swatches-wrap {
+    margin-top: 10px;
+    gap: 5px;
+  }
+
+  .swatch-btn {
+    width: 26px;
+    height: 15px;
+  }
+
+  .neo-swatch-hint {
+    font-size: 11px;
+  }
+
+  .prompt-row {
+    margin-top: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .rprompt {
+    display: none;
+  }
+
+  .quick-chips {
+    margin-top: 9px;
+    gap: 6px;
+  }
+
+  .chip-btn {
+    font-size: 12px;
+    padding: 5px 9px;
+  }
+
+  .kv-row,
+  .timeline-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
+  .prompt-row.is-focused .term-cursor {
+    animation: none !important;
+    opacity: 0.9;
+  }
+}
