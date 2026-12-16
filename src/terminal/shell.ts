@@ -7,6 +7,7 @@ export interface ShellActions {
   setTheme: (themeId: string) => TerminalTheme | null;
   getTheme: () => TerminalTheme;
   setHeadMode: (mode: 'textured' | 'lowpoly' | 'photo') => Promise<boolean>;
+  setCrt: (mode?: 'on' | 'off') => boolean;
   triggerMist: () => boolean;
   clearTerminal: () => void;
   runCommand: (cmd: string) => void;
@@ -25,6 +26,7 @@ const KNOWN_COMMANDS = [
   'contact',
   'theme',
   'head',
+  'crt',
   'mist',
   'ls',
   'll',
@@ -89,6 +91,12 @@ export class ZshShell {
       return match ? raw + match.slice(arg.length) : '';
     }
 
+    if (cmd === 'crt') {
+      const modes = ['on', 'off'];
+      const match = modes.find((m) => m.startsWith(arg) && m !== arg);
+      return match ? raw + match.slice(arg.length) : '';
+    }
+
     if (cmd === 'projects') {
       const match = PORTFOLIO.projects.find((p) => p.slug.startsWith(arg) && p.slug !== arg);
       return match ? raw + match.slug.slice(arg.length) : '';
@@ -149,6 +157,8 @@ export class ZshShell {
         return this.renderTheme(args[0]);
       case 'head':
         return this.renderHead(args[0]);
+      case 'crt':
+        return this.renderCrt(args[0]);
       case 'mist':
       case 'pulse':
         return this.renderMist();
@@ -238,6 +248,7 @@ export class ZshShell {
       ['contact', 'email & GitHub links'],
       ['theme [name]', 'switch terminal + 3D dot color palette (8 themes)'],
       ['head [mode]', 'switch 3D head mode (`textured` | `lowpoly` | `photo`)'],
+      ['crt [on|off]', 'toggle subtle CRT scanline & curvature shader'],
       ['mist', 'trigger dissolve-and-recombine wave on the 3D head'],
       ['ls / cd / cat / tree', 'explore the virtual ~/ directory'],
       ['clear', 'clear scrollback (shortcut: Ctrl+L)'],
@@ -514,6 +525,19 @@ export class ZshShell {
     row.append(this.makeCmdLink('head photo', 'photo (2.5D neural depth)', 'tone-muted'));
     wrap.append(row, el('div', 'out-footnote', 'Or drag-and-drop any .glb / .gltf / .obj / .ply onto the terminal.'));
     return wrap;
+  }
+
+  private renderCrt(arg?: string): HTMLElement {
+    const clean = arg?.toLowerCase();
+    if (clean && clean !== 'on' && clean !== 'off') {
+      return el('div', 'out-line tone-red', `crt: expected 'on' or 'off', got '${arg}'`);
+    }
+    const nowOn = this.actions.setCrt(clean as 'on' | 'off' | undefined);
+    return el(
+      'div',
+      `out-line ${nowOn ? 'tone-green' : 'tone-muted'}`,
+      `crt shader → ${nowOn ? 'on (scanlines + curvature + refresh beam)' : 'off'}`,
+    );
   }
 
   private renderMist(): HTMLElement {

@@ -8,6 +8,7 @@ import {
   getThemeById,
   type TerminalTheme,
 } from './config/themes';
+import { CrtOverlay } from './scene/CrtOverlay';
 import { DotHeadCanvas } from './scene/DotHeadCanvas';
 import {
   loadModelFromFile,
@@ -31,6 +32,9 @@ let activeTheme: TerminalTheme = getThemeById(
   window.localStorage.getItem('portfolio-theme') ?? DEFAULT_THEME_ID,
 );
 applyThemeToDocument(activeTheme);
+
+const initialCrt = window.localStorage.getItem('portfolio-crt') !== 'off';
+const crtOverlay = new CrtOverlay(activeTheme, initialCrt);
 
 let currentCloud: HeadPointCloudData | null = null;
 let activeDotHead: DotHeadCanvas | null = null;
@@ -103,6 +107,7 @@ function setTheme(themeId: string): TerminalTheme | null {
   applyThemeToDocument(found);
   window.localStorage.setItem('portfolio-theme', found.id);
   activeDotHead?.setTheme(found);
+  crtOverlay.setTheme(found);
   syncSwatchesInDom();
   return found;
 }
@@ -308,6 +313,12 @@ const shell = new ZshShell({
       return true;
     }
     return false;
+  },
+  setCrt: (mode) => {
+    const next = mode ? mode === 'on' : !crtOverlay.isEnabled();
+    crtOverlay.setEnabled(next);
+    window.localStorage.setItem('portfolio-crt', next ? 'on' : 'off');
+    return next;
   },
   triggerMist: () => {
     if (!activeDotHead) return false;
