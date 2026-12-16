@@ -40,11 +40,14 @@ Desktop and mobile browsers. Visitors arrive from links (GitHub, LinkedIn, CV, r
 ## Brand Commitments
 
 - Aesthetic pinned by owner: modern borderless GPU zsh terminal (`Ghostty`/`Kitty` feel), Kanagawa-inspired warm charcoal default palette (bone ink, amber/sage/slate-blue/terracotta ANSI accents, pearl-mist 3D dots), with additional palettes switchable via clickable neofetch color blocks.
-- Editable placeholder handle: `emanuele@dev`.
+- Identity: Emanuele Pio Santangelo (`emanuele@dev`, Potenza, IT).
 
 ## Evidence on Hand
 
-- No real resume text, project list, logo, or 3D head scan supplied yet; placeholder data is explicitly labeled and isolated in `src/config/portfolio.ts` for easy replacement. Do not fabricate real-world commercial metrics or endorsements.
+- Confirmed real profile in `src/config/portfolio.ts`: B.Sc. Computer Science & Technologies (110/110 cum Laude, UniBas), M.Sc. Computer & Information Engineering (in progress, UniBas), DevOps & Security Lead (`Responsabile in Sicurezza`) and former intern at Svelto! Srl.
+- Confirmed public GitHub repositories (`github.com/sandangl`): `Homework-FdGT` (C++ ray tracer) and `eustachian_monument` (co-authored LLM/Image RAG/Conditional LDM image reconstruction).
+- Baked neural-depth 3D portrait point cloud in `public/models/portrait.bin` generated from owner's portrait photo (`briaai/RMBG-1.4` + `Depth-Anything-V2-Small`).
+- Absent / intentionally omitted: LinkedIn profile (not set), B.Sc. thesis code (private/company-owned), CHIP-8 emulator (WIP), ECDL / French A1 / Bootstrap / high school diploma.
 
 ## Product Principles
 
