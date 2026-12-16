@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Interactive zsh terminal portfolio with a live 3D dot-rendered point-cloud head and neofetch resume."
+    />
+    <title>emanuele@dev — zsh</title>
+  </head>
+  <body>
+    <main id="terminal-app" class="terminal" aria-label="Interactive zsh portfolio terminal">
+      <div id="terminal-scroll" class="terminal-scroll">
+        <div id="terminal-history" class="terminal-history" aria-live="polite"></div>
+
+        <div id="prompt-row" class="prompt-row">
+          <label for="cmd-input" id="prompt-prefix" class="prompt-prefix"></label>
+          <div class="input-wrap">
+            <input
+              id="cmd-input"
+              class="cmd-input"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-label="Zsh command input"
+              placeholder="help · ls · projects"
+            />
+            <span id="cmd-cursor" class="term-cursor" aria-hidden="true"></span>
+            <span id="cmd-ghost" class="cmd-ghost" aria-hidden="true"></span>
+          </div>
+          <span id="rprompt" class="rprompt" aria-hidden="true"></span>
+        </div>
+
+        <nav id="quick-chips" class="quick-chips" aria-label="Quick terminal commands"></nav>
+      </div>
+
+      <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
+        <div class="drop-box">
+          <div class="drop-title">drop 3d head model (.glb / .gltf / .obj / .ply)</div>
+          <div class="drop-hint">samples mesh into live point-cloud mist immediately</div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
