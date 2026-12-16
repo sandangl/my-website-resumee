@@ -6,6 +6,7 @@ export interface ShellActions {
   renderNeofetch: () => HTMLElement;
   setTheme: (themeId: string) => TerminalTheme | null;
   getTheme: () => TerminalTheme;
+  setHeadMode: (mode: 'lowpoly' | 'photo') => Promise<boolean>;
   triggerMist: () => boolean;
   clearTerminal: () => void;
   runCommand: (cmd: string) => void;
@@ -23,6 +24,7 @@ const KNOWN_COMMANDS = [
   'whoami',
   'contact',
   'theme',
+  'head',
   'mist',
   'ls',
   'll',
@@ -79,6 +81,12 @@ export class ZshShell {
     if (cmd === 'theme') {
       const match = THEMES.find((t) => t.id.startsWith(arg) && t.id !== arg);
       return match ? raw + match.id.slice(arg.length) : '';
+    }
+
+    if (cmd === 'head') {
+      const modes = ['lowpoly', 'photo'];
+      const match = modes.find((m) => m.startsWith(arg) && m !== arg);
+      return match ? raw + match.slice(arg.length) : '';
     }
 
     if (cmd === 'projects') {
@@ -139,6 +147,8 @@ export class ZshShell {
       case 'theme':
       case 'themes':
         return this.renderTheme(args[0]);
+      case 'head':
+        return this.renderHead(args[0]);
       case 'mist':
       case 'pulse':
         return this.renderMist();
@@ -227,6 +237,7 @@ export class ZshShell {
       ['about', 'short bio & 3D head swap instructions'],
       ['contact', 'email & GitHub links'],
       ['theme [name]', 'switch terminal + 3D dot color palette (8 themes)'],
+      ['head [mode]', 'switch 3D head mode (`lowpoly` | `photo`)'],
       ['mist', 'trigger dissolve-and-recombine wave on the 3D head'],
       ['ls / cd / cat / tree', 'explore the virtual ~/ directory'],
       ['clear', 'clear scrollback (shortcut: Ctrl+L)'],
@@ -480,6 +491,27 @@ export class ZshShell {
     }
 
     wrap.append(grid);
+    return wrap;
+  }
+
+  private renderHead(mode?: string): HTMLElement {
+    if (mode === 'lowpoly' || mode === 'photo') {
+      const status = el('div', 'out-line tone-blue', `recombining 3D head → ${mode}...`);
+      this.actions.setHeadMode(mode).then((ok) => {
+        status.textContent = ok
+          ? `3D head switched → ${this.actions.getHeadSourceLabel()}`
+          : `head: failed to load '${mode}'`;
+        status.className = ok ? 'out-line tone-green' : 'out-line tone-red';
+      });
+      return status;
+    }
+
+    const wrap = el('div', 'out-block');
+    wrap.append(el('div', 'out-heading', `3D head mode  (active: ${this.actions.getHeadSourceLabel()})`));
+    const row = el('div', 'ls-grid');
+    row.append(this.makeCmdLink('head lowpoly', 'lowpoly (360° faceted)', 'tone-accent'));
+    row.append(this.makeCmdLink('head photo', 'photo (neural depth)', 'tone-blue'));
+    wrap.append(row, el('div', 'out-footnote', 'Or drag-and-drop any .glb / .gltf / .obj / .ply onto the terminal.'));
     return wrap;
   }
 

@@ -10,11 +10,11 @@ import {
 } from './config/themes';
 import { DotHeadCanvas } from './scene/DotHeadCanvas';
 import {
-  buildProceduralHeadCloud,
   loadModelFromFile,
   loadModelFromUrl,
   type HeadPointCloudData,
 } from './scene/headGeometry';
+import { buildLowPolyHeadCloud } from './scene/lowPolyHead';
 import { ZshShell } from './terminal/shell';
 
 const historyEl = document.getElementById('terminal-history') as HTMLElement;
@@ -279,7 +279,7 @@ function buildNeofetchElement(): HTMLElement {
   activeDotHeadStage = stage;
   activeMetaLabel = sourceSpan;
   queueMicrotask(() => {
-    if (!stage.isConnected || !currentCloud) return;
+    if (!stage.isConnected || !currentCloud || activeDotHead) return;
     activeDotHead = new DotHeadCanvas(stage, currentCloud, activeTheme);
   });
 
@@ -290,6 +290,19 @@ const shell = new ZshShell({
   renderNeofetch: () => buildNeofetchElement(),
   setTheme: (id) => setTheme(id),
   getTheme: () => activeTheme,
+  setHeadMode: async (mode) => {
+    if (mode === 'lowpoly') {
+      mountInitialCloud(buildLowPolyHeadCloud());
+      return true;
+    }
+    if (mode === 'photo' && PORTFOLIO.modelPath) {
+      const loaded = await loadModelFromUrl(PORTFOLIO.modelPath);
+      if (!loaded) return false;
+      mountInitialCloud(loaded);
+      return true;
+    }
+    return false;
+  },
   triggerMist: () => {
     if (!activeDotHead) return false;
     activeDotHead.triggerPulse();
@@ -549,13 +562,13 @@ function mountInitialCloud(cloud: HeadPointCloudData): void {
   }
 }
 
-// Load pre-baked neural 3D portrait first (no flash of procedural fallback), falling back gracefully if absent
-if (PORTFOLIO.modelPath) {
+// Boot default head mode ('lowpoly' 360° faceted mesh or 'photo' neural depth portrait)
+if (PORTFOLIO.defaultHead === 'photo' && PORTFOLIO.modelPath) {
   loadModelFromUrl(PORTFOLIO.modelPath).then((customCloud) => {
-    mountInitialCloud(customCloud ?? buildProceduralHeadCloud());
+    mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
   });
 } else {
-  mountInitialCloud(buildProceduralHeadCloud());
+  mountInitialCloud(buildLowPolyHeadCloud());
 }
 
 // Keep keyboard ready on desktop without triggering mobile virtual keyboard on load
