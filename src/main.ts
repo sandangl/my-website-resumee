@@ -291,6 +291,12 @@ const shell = new ZshShell({
   setTheme: (id) => setTheme(id),
   getTheme: () => activeTheme,
   setHeadMode: async (mode) => {
+    if (mode === 'textured' && PORTFOLIO.texturedModelPath) {
+      const loaded = await loadModelFromUrl(PORTFOLIO.texturedModelPath);
+      if (!loaded) return false;
+      mountInitialCloud(loaded);
+      return true;
+    }
     if (mode === 'lowpoly') {
       mountInitialCloud(buildLowPolyHeadCloud());
       return true;
@@ -562,8 +568,12 @@ function mountInitialCloud(cloud: HeadPointCloudData): void {
   }
 }
 
-// Boot default head mode ('lowpoly' 360° faceted mesh or 'photo' neural depth portrait)
-if (PORTFOLIO.defaultHead === 'photo' && PORTFOLIO.modelPath) {
+// Boot default head mode ('textured' 360° photo-mapped head, 'lowpoly', or 'photo')
+if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
+  loadModelFromUrl(PORTFOLIO.texturedModelPath).then((customCloud) => {
+    mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
+  });
+} else if (PORTFOLIO.defaultHead === 'photo' && PORTFOLIO.modelPath) {
   loadModelFromUrl(PORTFOLIO.modelPath).then((customCloud) => {
     mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
   });

@@ -42,9 +42,11 @@ export interface PortfolioConfig {
   host: string;
   fullName: string;
   shell: string;
-  /** Default built-in head mode: 'lowpoly' (360° faceted mesh) or 'photo' (baked neural depth portrait). */
-  defaultHead: 'lowpoly' | 'photo';
-  /** Path under `public/` for the baked portrait or external 3D model (.bin/.glb/.gltf/.obj/.ply). */
+  /** Default built-in head mode: 'textured' (360° photo-mapped 3D head), 'lowpoly', or 'photo' (2.5D depth). */
+  defaultHead: 'textured' | 'lowpoly' | 'photo';
+  /** Path under `public/` for the 360° photo-textured 3D head (.bin/.glb/.gltf/.obj/.ply). */
+  texturedModelPath?: string;
+  /** Path under `public/` for the 2.5D neural depth portrait fallback. */
   modelPath?: string;
   neofetchSpecs: SpecEntry[];
   about: string[];
@@ -68,7 +70,8 @@ export const PORTFOLIO: PortfolioConfig = {
   host: 'dev',
   fullName: 'Emanuele Pio Santangelo',
   shell: 'zsh 5.9 (interactive)',
-  defaultHead: 'lowpoly',
+  defaultHead: 'textured',
+  texturedModelPath: './models/textured-head.bin',
   modelPath: './models/portrait.bin',
 
   neofetchSpecs: [

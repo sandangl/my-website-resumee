@@ -6,7 +6,7 @@ export interface ShellActions {
   renderNeofetch: () => HTMLElement;
   setTheme: (themeId: string) => TerminalTheme | null;
   getTheme: () => TerminalTheme;
-  setHeadMode: (mode: 'lowpoly' | 'photo') => Promise<boolean>;
+  setHeadMode: (mode: 'textured' | 'lowpoly' | 'photo') => Promise<boolean>;
   triggerMist: () => boolean;
   clearTerminal: () => void;
   runCommand: (cmd: string) => void;
@@ -84,7 +84,7 @@ export class ZshShell {
     }
 
     if (cmd === 'head') {
-      const modes = ['lowpoly', 'photo'];
+      const modes = ['textured', 'lowpoly', 'photo'];
       const match = modes.find((m) => m.startsWith(arg) && m !== arg);
       return match ? raw + match.slice(arg.length) : '';
     }
@@ -237,7 +237,7 @@ export class ZshShell {
       ['about', 'short bio & 3D head swap instructions'],
       ['contact', 'email & GitHub links'],
       ['theme [name]', 'switch terminal + 3D dot color palette (8 themes)'],
-      ['head [mode]', 'switch 3D head mode (`lowpoly` | `photo`)'],
+      ['head [mode]', 'switch 3D head mode (`textured` | `lowpoly` | `photo`)'],
       ['mist', 'trigger dissolve-and-recombine wave on the 3D head'],
       ['ls / cd / cat / tree', 'explore the virtual ~/ directory'],
       ['clear', 'clear scrollback (shortcut: Ctrl+L)'],
@@ -495,7 +495,7 @@ export class ZshShell {
   }
 
   private renderHead(mode?: string): HTMLElement {
-    if (mode === 'lowpoly' || mode === 'photo') {
+    if (mode === 'textured' || mode === 'lowpoly' || mode === 'photo') {
       const status = el('div', 'out-line tone-blue', `recombining 3D head → ${mode}...`);
       this.actions.setHeadMode(mode).then((ok) => {
         status.textContent = ok
@@ -509,8 +509,9 @@ export class ZshShell {
     const wrap = el('div', 'out-block');
     wrap.append(el('div', 'out-heading', `3D head mode  (active: ${this.actions.getHeadSourceLabel()})`));
     const row = el('div', 'ls-grid');
-    row.append(this.makeCmdLink('head lowpoly', 'lowpoly (360° faceted)', 'tone-accent'));
-    row.append(this.makeCmdLink('head photo', 'photo (neural depth)', 'tone-blue'));
+    row.append(this.makeCmdLink('head textured', 'textured (360° photo-mapped)', 'tone-accent'));
+    row.append(this.makeCmdLink('head lowpoly', 'lowpoly (360° faceted)', 'tone-blue'));
+    row.append(this.makeCmdLink('head photo', 'photo (2.5D neural depth)', 'tone-muted'));
     wrap.append(row, el('div', 'out-footnote', 'Or drag-and-drop any .glb / .gltf / .obj / .ply onto the terminal.'));
     return wrap;
   }
