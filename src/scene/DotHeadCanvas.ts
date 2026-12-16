@@ -105,17 +105,21 @@ const VERTEX_SHADER = /* glsl */ `
     vec2 ndc = gl_Position.xy / max(gl_Position.w, 0.0001);
     float borderFade = smoothstep(0.98, 0.76, max(abs(ndc.x), abs(ndc.y)));
 
-    // View-space sculptural lighting so facial features read crisply in dots
+    // View-space sculptural lighting so facial facets read crisply in dots
     vec3 viewNorm = normalize(normalMatrix * norm);
     vec3 viewDir = normalize(-mvPosition.xyz);
-    vec3 keyLight = normalize(vec3(0.42, 0.52, 0.88));
-    vec3 fillLight = normalize(vec3(-0.68, -0.1, 0.45));
+    vec3 keyLight = normalize(vec3(0.52, 0.56, 0.78));
+    vec3 fillLight = normalize(vec3(-0.72, -0.14, 0.42));
 
+    float ndv = dot(viewNorm, viewDir);
     float ndlKey = max(dot(viewNorm, keyLight), 0.0);
-    float ndlFill = max(dot(viewNorm, fillLight), 0.0) * 0.26;
-    float rim = pow(1.0 - max(dot(viewNorm, viewDir), 0.0), 2.5);
+    float ndlFill = max(dot(viewNorm, fillLight), 0.0) * 0.24;
+    float rim = pow(1.0 - max(ndv, 0.0), 2.4);
 
-    vShade = clamp(0.10 + pow(ndlKey, 1.15) * 0.90 + ndlFill, 0.0, 1.0);
+    // Attenuate back-facing dots in 3D mesh mode so back-of-head never bleeds through front facets!
+    float frontCull = smoothstep(-0.22, 0.22, ndv);
+
+    vShade = clamp(0.08 + pow(ndlKey, 1.25) * 0.92 + ndlFill, 0.0, 1.0);
     vRim = rim;
     vMist = totalMist;
     vDepth = clamp((-mvPosition.z - 2.4) / 2.2, 0.0, 1.0);
@@ -124,22 +128,24 @@ const VERTEX_SHADER = /* glsl */ `
 
     // Base alpha: crisp sculpted dots on front planes, soft vapor fade on mist/back/bust bottom
     float bustBaseFade = smoothstep(-1.05, -0.74, position.y);
-    float isGlasses = step(1.5, aPart) * step(aPart, 2.5);
     float isHair = step(0.5, aPart) * step(aPart, 1.5);
-    float isCollar = step(2.5, aPart);
+    float isGlasses = step(1.5, aPart) * step(aPart, 2.5);
+    float isCollar = step(2.5, aPart) * step(aPart, 3.5);
+    float isWireEdge = step(3.5, aPart);
 
-    // Sculpted SDF / external mesh mode
-    float meshAlpha = mix(0.24, 0.98, vShade * 0.85 + rim * 0.35) * bustBaseFade;
-    meshAlpha *= mix(1.0, 0.72 + rim * 0.35, isHair);
-    meshAlpha = mix(meshAlpha, 0.95, isGlasses);
-    meshAlpha *= mix(1.0, 0.62, isCollar);
+    // Sculpted low-poly / external mesh mode (back-face culled except glasses & silhouette rim)
+    float meshCull = mix(mix(0.06, 1.0, frontCull), 1.0, isGlasses);
+    float meshAlpha = mix(0.22, 0.96, vShade * 0.88 + rim * 0.30) * bustBaseFade * meshCull;
+    meshAlpha *= mix(1.0, 0.74 + rim * 0.32, isHair);
+    meshAlpha = mix(meshAlpha, 0.96, isGlasses);
+    meshAlpha *= mix(1.0, 0.58, isCollar);
+    // Subtle luminous wireframe-edge dots trace the low-poly face triangles
+    meshAlpha = mix(meshAlpha, clamp(0.45 + vShade * 0.55, 0.0, 0.98) * bustBaseFade * meshCull, isWireEdge);
 
     // Photographic neural-depth portrait mode: luminance drives crisp halftone-stipple clarity
     float photoTone = mix(aLuma, 1.0 - aLuma, uIsLight);
-    // Keep dark curls slightly lifted with rim light on dark themes so silhouette reads cleanly
     float photoAlpha = mix(0.08, 0.98, smoothstep(0.06, 0.88, photoTone));
     photoAlpha = max(photoAlpha, isHair * (0.20 + rim * 0.38) * (1.0 - uIsLight));
-    // Gentle dynamic 3D relighting as the head turns toward cursor
     photoAlpha *= mix(0.84, 1.08, vShade);
 
     float surfaceAlpha = mix(meshAlpha, photoAlpha, uPhotoMode);
@@ -149,8 +155,9 @@ const VERTEX_SHADER = /* glsl */ `
     vAlpha *= mix(1.0, 0.48, clamp(hoverEffect * 0.7 + pulseMist * 0.65, 0.0, 1.0));
 
     // Tiny crisp dots that subtly soften/expand when dispersing into mist
-    float meshSize = mix(1.65, 2.75, vShade * 0.68 + rim * 0.32) * sizeScale * uStageScale;
-    meshSize = mix(meshSize, 1.76 * uStageScale, isGlasses);
+    float meshSize = mix(1.55, 2.65, vShade * 0.70 + rim * 0.30) * sizeScale * uStageScale;
+    meshSize = mix(meshSize, 1.72 * uStageScale, isGlasses);
+    meshSize = mix(meshSize, 1.95 * uStageScale, isWireEdge);
 
     // Tight, photographic micro-stipple dots in portrait mode
     float photoSize = mix(1.22, 2.25, smoothstep(0.08, 0.92, photoTone)) * sizeScale * uStageScale;
@@ -191,19 +198,23 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     float isHair = step(0.5, vPart) * step(vPart, 1.5);
     float isGlasses = step(1.5, vPart) * step(vPart, 2.5);
-    float isCollar = step(2.5, vPart);
+    float isCollar = step(2.5, vPart) * step(vPart, 3.5);
+    float isWireEdge = step(3.5, vPart);
 
-    // 1. Sculpted 3D mesh shading
-    vec3 meshColor = mix(uColorCore, uColorHighlight, smoothstep(0.35, 0.95, vShade));
-    meshColor = mix(meshColor, uColorRim, vRim * 0.38);
+    // 1. Sculpted 3D low-poly mesh shading
+    vec3 meshColor = mix(uColorCore * 0.82, uColorHighlight, smoothstep(0.25, 0.92, vShade));
+    meshColor = mix(meshColor, uColorRim, vRim * 0.34);
 
-    vec3 hairDark = mix(uColorCore * 0.52, uColorCore * 0.72, uIsLight);
-    vec3 hairTone = mix(hairDark, mix(uColorMist, uColorCore, 0.5), vShade * 0.55 + vRim * 0.45);
+    vec3 hairDark = mix(uColorCore * 0.48, uColorCore * 0.70, uIsLight);
+    vec3 hairTone = mix(hairDark, mix(uColorMist, uColorCore, 0.48), vShade * 0.55 + vRim * 0.45);
     meshColor = mix(meshColor, hairTone, isHair);
 
     vec3 glassTone = mix(uColorRim, uColorHighlight, 0.24 + vRim * 0.3);
     meshColor = mix(meshColor, glassTone, isGlasses);
     meshColor = mix(meshColor, mix(uColorCore * 0.58, uColorMist, 0.25), isCollar);
+    // Low-poly wireframe ridge catchlight
+    vec3 wireTone = mix(uColorHighlight, uColorRim, 0.28);
+    meshColor = mix(meshColor, wireTone, isWireEdge * 0.65);
 
     // 2. Photographic neural-depth portrait shading mapped onto active terminal palette
     float pTone = mix(vLuma, 1.0 - vLuma, uIsLight);
