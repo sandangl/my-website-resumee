@@ -182,10 +182,7 @@ function buildNeofetchElement(): HTMLElement {
   const hHost = document.createElement('span');
   hHost.className = 'prompt-host';
   hHost.textContent = PORTFOLIO.host;
-  const hSample = document.createElement('span');
-  hSample.className = 'neo-sample-tag';
-  hSample.textContent = '[sample profile]';
-  header.append(hUser, hAt, hHost, hSample);
+  header.append(hUser, hAt, hHost);
 
   const rule = document.createElement('div');
   rule.className = 'neo-rule';

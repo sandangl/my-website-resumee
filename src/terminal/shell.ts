@@ -225,7 +225,7 @@ export class ZshShell {
       ['resume', 'experience timeline & background'],
       ['skills', 'languages, graphics & systems stack'],
       ['about', 'short bio & 3D head swap instructions'],
-      ['contact', 'email, GitHub & LinkedIn links'],
+      ['contact', 'email & GitHub links'],
       ['theme [name]', 'switch terminal + 3D dot color palette (8 themes)'],
       ['mist', 'trigger dissolve-and-recombine wave on the 3D head'],
       ['ls / cd / cat / tree', 'explore the virtual ~/ directory'],
@@ -342,6 +342,21 @@ export class ZshShell {
       list.append(row);
     }
 
+    const eduHeading = el('div', 'out-heading', 'education');
+    const eduList = el('div', 'timeline-list');
+    for (const edu of PORTFOLIO.education) {
+      const row = el('div', 'timeline-row');
+      const period = el('div', 'timeline-period', edu.period);
+      const body = el('div', 'timeline-body');
+      body.append(el('div', 'timeline-role', edu.degree));
+      body.append(el('div', 'timeline-meta', edu.institution));
+      body.append(el('p', 'out-para', edu.note));
+      row.append(period, body);
+      eduList.append(row);
+    }
+
+    const langLine = el('div', 'out-line tone-muted', `languages: ${PORTFOLIO.languages.join(' · ')}`);
+
     const next = el('div', 'out-footnote');
     next.append('See also: ');
     next.append(this.makeCmdLink('skills'));
@@ -350,7 +365,7 @@ export class ZshShell {
     next.append(' · ');
     next.append(this.makeCmdLink('contact'));
 
-    wrap.append(list, next);
+    wrap.append(list, eduHeading, eduList, langLine, next);
     return wrap;
   }
 
@@ -402,7 +417,7 @@ export class ZshShell {
 
     const links: [string, string][] = [
       ['github', PORTFOLIO.contact.github],
-      ['linkedin', PORTFOLIO.contact.linkedin],
+      ...(PORTFOLIO.contact.linkedin ? [['linkedin', PORTFOLIO.contact.linkedin] as [string, string]] : []),
     ];
     for (const [k, url] of links) {
       const r = el('div', 'kv-row');
@@ -422,7 +437,10 @@ export class ZshShell {
     locRow.append(el('div', 'kv-val', PORTFOLIO.contact.location));
     table.append(locRow);
 
-    wrap.append(table, el('div', 'out-footnote', PORTFOLIO.contact.note));
+    wrap.append(table);
+    if (PORTFOLIO.contact.note) {
+      wrap.append(el('div', 'out-footnote', PORTFOLIO.contact.note));
+    }
     return wrap;
   }
 

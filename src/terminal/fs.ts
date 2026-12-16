@@ -59,26 +59,35 @@ export class VirtualFS {
     const resumeLines = [
       `# ${PORTFOLIO.fullName}`,
       '',
+      '## Experience',
       ...PORTFOLIO.experience.flatMap((exp) => [
         `${exp.period}  |  ${exp.role}`,
         `               ${exp.org} · ${exp.location}`,
         `               ${exp.summary}`,
         '',
       ]),
-      'Run `skills` or `projects` to inspect technical focus and builds.',
+      '## Education',
+      ...PORTFOLIO.education.flatMap((edu) => [
+        `${edu.period}  |  ${edu.degree}`,
+        `               ${edu.institution}`,
+        `               ${edu.note}`,
+        '',
+      ]),
+      `Languages: ${PORTFOLIO.languages.join(' · ')}`,
+      '',
+      'Run `skills` or `projects` to inspect technical focus and public builds.',
     ];
 
     const skillsLines = Object.entries(PORTFOLIO.skills).map(
-      ([group, items]) => `${group.padEnd(11, ' ')}  ${items.join(' · ')}`,
+      ([group, items]) => `${group.padEnd(14, ' ')}  ${items.join(' · ')}`,
     );
 
     const contactScript = [
       '#!/usr/bin/env zsh',
-      `# ${PORTFOLIO.contact.note}`,
-      '',
+      ...(PORTFOLIO.contact.note ? [`# ${PORTFOLIO.contact.note}`, ''] : ['']),
       `EMAIL="${PORTFOLIO.contact.email}"`,
       `GITHUB="${PORTFOLIO.contact.github}"`,
-      `LINKEDIN="${PORTFOLIO.contact.linkedin}"`,
+      ...(PORTFOLIO.contact.linkedin ? [`LINKEDIN="${PORTFOLIO.contact.linkedin}"`] : []),
       `LOCATION="${PORTFOLIO.contact.location}"`,
       '',
       'echo "Reach out anytime: $EMAIL"',

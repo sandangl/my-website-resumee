@@ -1,9 +1,6 @@
 /**
  * Single source of truth for portfolio identity, neofetch resume specs,
- * projects, experience, and optional 3D head model path.
- *
- * Replace the placeholder entries below with your real details, and optionally
- * drop a 3D head scan at `public/models/head.glb` (or .gltf / .obj / .ply).
+ * experience, education, featured GitHub projects, and 3D portrait path.
  */
 
 export interface SpecEntry {
@@ -33,24 +30,33 @@ export interface ExperienceEntry {
   summary: string;
 }
 
+export interface EducationEntry {
+  period: string;
+  degree: string;
+  institution: string;
+  note: string;
+}
+
 export interface PortfolioConfig {
   handle: string;
   host: string;
   fullName: string;
   shell: string;
-  /** Optional path under `public/` for your own 3D head model (.glb/.gltf/.obj/.ply). */
+  /** Path under `public/` for the 3D portrait point cloud (.bin/.glb/.gltf/.obj/.ply). */
   modelPath?: string;
   neofetchSpecs: SpecEntry[];
   about: string[];
   experience: ExperienceEntry[];
+  education: EducationEntry[];
+  languages: string[];
   projects: ProjectEntry[];
   skills: Record<string, string[]>;
   contact: {
     email: string;
     github: string;
-    linkedin: string;
+    linkedin?: string;
     location: string;
-    note: string;
+    note?: string;
   };
   quickCommands: { cmd: string; label: string }[];
 }
@@ -58,126 +64,122 @@ export interface PortfolioConfig {
 export const PORTFOLIO: PortfolioConfig = {
   handle: 'emanuele',
   host: 'dev',
-  fullName: 'Emanuele [placeholder profile]',
+  fullName: 'Emanuele Pio Santangelo',
   shell: 'zsh 5.9 (interactive)',
   modelPath: './models/portrait.bin',
 
   neofetchSpecs: [
-    { key: 'Role', value: 'Software Engineer & Creative Tech', tone: 'accent' },
-    { key: 'Location', value: 'Milan, IT · UTC+1' },
-    { key: 'Focus', value: 'Systems · WebGL · Dev Tools' },
-    { key: 'Experience', value: '5+ yrs · web, graphics & tooling', command: 'resume' },
-    { key: 'Stack', value: 'TypeScript · Rust · GLSL · Linux', command: 'skills' },
-    { key: 'Projects', value: '4 builds in ~/projects/', command: 'projects', tone: 'blue' },
-    { key: 'Status', value: 'Open to select collaborations', tone: 'green' },
-    { key: 'Contact', value: 'hello@example.dev', command: 'contact' },
+    { key: 'Role', value: 'Software, DevOps & Security Engineer · M.Sc. Student', tone: 'accent' },
+    { key: 'Location', value: 'Potenza, IT · UTC+1' },
+    { key: 'Focus', value: 'DevOps · AppSec · 3D Graphics · Gen-AI' },
+    { key: 'Experience', value: 'Svelto! Srl — DevOps & Security Lead', command: 'resume' },
+    { key: 'Education', value: 'M.Sc. Computer Eng. · B.Sc. CS (110L)', command: 'resume' },
+    { key: 'Stack', value: 'Java/Quarkus · Angular/Nx · C++ · Docker · Linux', command: 'skills' },
+    { key: 'Projects', value: '2 public builds in ~/projects/', command: 'projects', tone: 'blue' },
+    { key: 'Status', value: 'Building & securing systems at Svelto! Srl', tone: 'green' },
+    { key: 'Contact', value: 'emanuelepio.santangelo@gmail.com', command: 'contact' },
   ],
 
   about: [
-    'Placeholder bio — edit `src/config/portfolio.ts` to replace with your own story.',
-    'Engineer working at the intersection of low-level craft, interactive graphics, and calm developer interfaces.',
-    'Drop a `.glb`, `.gltf`, `.obj`, or `.ply` head scan anywhere on this terminal (or save it to `public/models/head.glb`) to replace the procedural point-cloud bust in real time.',
+    'Computer Science graduate (110/110 cum Laude) and M.Sc. student in Computer & Information Engineering at the University of Basilicata.',
+    'Currently working at university spin-off Svelto! Srl, where I manage Docker, CI/CD, and Linux deployment infrastructure and serve as Security Lead (Responsabile in Sicurezza) — auditing codebases and remediating code and dependency vulnerabilities across commercial projects.',
+    'Outside production systems, I enjoy C++ 3D graphics, generative AI / computer vision research, IT security, and 3D modeling.',
   ],
 
   experience: [
     {
-      period: '2024 — present',
-      role: 'Senior Frontend & Graphics Engineer [sample]',
-      org: 'Studio / Product Team',
-      location: 'Milan / Remote',
+      period: 'Mar 2025 — present',
+      role: 'DevOps & Security Lead (Responsabile in Sicurezza)',
+      org: 'Svelto! Srl (UniBas Spin-off)',
+      location: 'Potenza, IT',
       summary:
-        'Built realtime WebGL visualizers, design tooling, and zero-jank browser interfaces with TypeScript and custom shaders.',
+        'Own Docker, CI/CD, and Linux deployment infrastructure while leading application security across commercial projects — actively auditing codebases and remediating code and dependency vulnerabilities.',
     },
     {
-      period: '2022 — 2024',
-      role: 'Full-Stack Systems Engineer [sample]',
-      org: 'Developer Platform Co.',
-      location: 'Remote',
+      period: 'Sep 2024 — Feb 2025',
+      role: 'Software Engineering Intern',
+      org: 'Svelto! Srl (UniBas Spin-off)',
+      location: 'Potenza, IT',
       summary:
-        'Designed CLI workflows, TypeScript SDKs, and high-throughput telemetry dashboards used daily by engineering teams.',
-    },
-    {
-      period: '2020 — 2022',
-      role: 'Software Engineer [sample]',
-      org: 'Independent & R&D Lab',
-      location: 'Milan, IT',
-      summary:
-        'Prototyped spatial interfaces, embedded Linux utilities, and interactive installations.',
+        'Developed a commercial Gen-AI document management platform alongside my B.Sc. thesis within an agile team using Java/Quarkus, Angular/Nx, and MongoDB.',
     },
   ],
 
+  education: [
+    {
+      period: '2025 — present',
+      degree: 'M.Sc. in Computer & Information Engineering',
+      institution: 'University of Basilicata',
+      note: 'In progress — focus on 3D graphics, computer vision, distributed systems & security.',
+    },
+    {
+      period: '2021 — Feb 2025',
+      degree: 'B.Sc. in Computer Science & Technologies · 110/110 cum Laude',
+      institution: 'University of Basilicata',
+      note: 'Thesis: Design, Development & Experimentation of a Gen-AI Document Management Platform. Extra coursework in Probability & Statistics.',
+    },
+  ],
+
+  languages: ['Italian (Native)', 'English (Working Proficiency)'],
+
   projects: [
     {
-      slug: 'mist-cloud',
-      name: 'mist-cloud',
+      slug: 'homework-fdgt',
+      name: 'Homework-FdGT',
       year: '2026',
-      tagline: 'GPU point-cloud portraits driven by curl-noise fields and gaze springs',
-      stack: ['TypeScript', 'Three.js', 'GLSL', 'WebGL2'],
+      tagline: 'C++ ray tracer with Monte Carlo soft shadows, 3D anaglyph, cel shading & motion blur',
+      stack: ['C++', 'SDL2', 'OpenMP', 'CMake', 'MinGW', 'FFmpeg'],
       summary:
-        'Realtime surface-sampled point cloud renderer capable of morphing arbitrary 3D scans into living particle mist with cursor repulsion and dissolve pulses.',
+        'Coursework ray tracer built for 3D Graphics Fundamentals at the University of Basilicata, paired with a Linux-to-Windows MinGW/CMake/OpenMP cross-compilation pipeline.',
       highlights: [
-        'Procedural SDF bust fallback with zero external mesh dependencies',
-        'Area-weighted triangle sampling for drop-in .glb / .obj / .ply scans',
-        'Single-draw-call GLSL particle simulation with reduced-motion fallback',
+        '3D red/cyan anaglyph rendering and Catmull-Rom spline camera animation exported via FFmpeg',
+        'Polymorphic lighting hierarchy with Monte Carlo planar area-light soft shadows and cel shading',
+        '360° equirectangular sky mapping with Stochastic Gradient Ascent solar direction estimation',
+        'Temporal motion blur and thread-safe moving instances without BVH rebuilding',
       ],
-      url: 'https://github.com/example/mist-cloud',
+      url: 'https://github.com/sandangl/Homework-FdGT',
     },
     {
-      slug: 'term-workbench',
-      name: 'term-workbench',
+      slug: 'eustachian-monument',
+      name: 'eustachian_monument',
       year: '2025',
-      tagline: 'Keyboard-first browser shell emulator with virtual POSIX filesystem',
-      stack: ['TypeScript', 'Vite', 'CSS Custom Properties'],
+      tagline: 'LLM-driven geometric image restoration & reconstruction (co-authored)',
+      stack: ['Python', 'PyTorch', 'Image RAG', 'Conditional LDM', 'Ollama', 'CUDA'],
       summary:
-        'Minimalist browser shell architecture supporting tab completion, ghost autosuggestions, command history, and clickable affordances for non-CLI visitors.',
+        'Co-authored computer vision pipeline for Visione e Percezione 24/25 exploring LLM-driven geometrical understanding and spatial transformation of damaged/monumental imagery.',
       highlights: [
-        'Zero framework runtime overhead; strict TypeScript state machine',
-        '8 WCAG-AA audited terminal palettes hot-swappable from ANSI swatches',
+        'Combines LLM spatial reasoning with Image RAG to preserve rare visual concepts',
+        'High-fidelity detail reconstruction via Conditional Latent Diffusion Models (LDM)',
+        'Supports both CUDA GPU acceleration and CPU fallback with local Ollama vision models',
       ],
-      url: 'https://github.com/example/term-workbench',
-    },
-    {
-      slug: 'shader-bench',
-      name: 'shader-bench',
-      year: '2025',
-      tagline: 'CLI profiler for frame-time budgets and GLSL pass inspection',
-      stack: ['Rust', 'WGPU', 'CLI'],
-      summary:
-        'Command-line diagnostic harness for benchmarking fragment shader cost across integrated and discrete GPUs.',
-      highlights: [
-        'Deterministic replay traces and flamegraph exports',
-        'Automated regression alerts in CI pipelines',
-      ],
-      url: 'https://github.com/example/shader-bench',
-    },
-    {
-      slug: 'field-notes',
-      name: 'field-notes',
-      year: '2024',
-      tagline: 'Local-first plain-text knowledge graph with instant fuzzy search',
-      stack: ['Rust', 'SQLite', 'TypeScript'],
-      summary:
-        'Markdown-native note workbench syncing cleanly over git with sub-5ms full-text indexing.',
-      highlights: [
-        'Zero proprietary lock-in; plain UTF-8 files on disk',
-        'Vim-inspired modal navigation and terminal preview mode',
-      ],
-      url: 'https://github.com/example/field-notes',
+      url: 'https://github.com/sandangl/eustachian_monument',
     },
   ],
 
   skills: {
-    languages: ['TypeScript', 'Rust', 'C / C++', 'GLSL / WGSL', 'Python', 'Shell (zsh / bash)'],
-    graphics: ['Three.js', 'WebGL2', 'Signed Distance Fields', 'Particle Physics', 'Blender'],
-    systems: ['Linux', 'Git', 'Docker', 'Vite / Rollup', 'Web Performance', 'Accessibility'],
+    languages: ['Java', 'TypeScript / JS', 'C / C++', 'Python', 'C#', 'Kotlin', 'R', 'Shell (zsh / bash)'],
+    'web & backend': ['Quarkus', 'Angular', 'Nx', 'Tailwind CSS (DaisyUI)', 'MongoDB'],
+    'devops & sec': [
+      'Docker',
+      'Linux',
+      'CI/CD',
+      'AppSec Auditing',
+      'Vulnerability Remediation',
+      'Git',
+    ],
+    'graphics & ai': [
+      'C++ Ray Tracing',
+      '3D Modeling',
+      'Gen-AI / Image RAG',
+      'PyTorch / Ollama',
+      'Probability & Statistics',
+    ],
   },
 
   contact: {
-    email: 'hello@example.dev',
-    github: 'https://github.com/example',
-    linkedin: 'https://linkedin.com/in/example',
-    location: 'Milan, Italy',
-    note: 'Placeholder contact links — update `src/config/portfolio.ts` with your real handles.',
+    email: 'emanuelepio.santangelo@gmail.com',
+    github: 'https://github.com/sandangl',
+    location: 'Potenza, Basilicata, Italy',
   },
 
   quickCommands: [
