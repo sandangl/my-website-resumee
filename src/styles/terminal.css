@@ -790,6 +790,21 @@ body {
   z-index: 40;
 }
 
+/* Subtle GLSL CRT overlay (curved scanlines, bezel vignette, periodic refresh beam) */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* Subtle phosphor text softness when CRT shader is active */
+html.crt-active[data-theme]:not([data-theme='paper']) .terminal {
+  text-shadow: 0 0 1px color-mix(in srgb, var(--fg) 18%, transparent);
+}
+
 .drop-overlay.is-visible {
   opacity: 1;
   pointer-events: auto;
