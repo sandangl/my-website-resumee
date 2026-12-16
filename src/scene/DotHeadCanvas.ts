@@ -16,6 +16,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uPulse;
   uniform float uReducedMotion;
   uniform float uPhotoMode;
+  uniform float uIsRelief;
   uniform float uIsLight;
   uniform vec3 uHoverPos;
   uniform float uHoverStrength;
@@ -47,8 +48,8 @@ const VERTEX_SHADER = /* glsl */ `
     vec3 pos = position;
     vec3 norm = normalize(aNormal);
 
-    // Keep neural 2.5D portrait depth relief subtle & distortion-free (prevents cheek/chin folding on turn)
-    pos.z *= mix(1.0, 0.36, uPhotoMode);
+    // Flatten Z only for 2.5D depth relief (keep full 360° 3D volume on textured skeletal head & low-poly!)
+    pos.z *= mix(1.0, 0.36, uIsRelief);
 
     float motionMul = 1.0 - uReducedMotion;
 
@@ -142,10 +143,12 @@ const VERTEX_SHADER = /* glsl */ `
     // Subtle luminous wireframe-edge dots trace the low-poly face triangles
     meshAlpha = mix(meshAlpha, clamp(0.45 + vShade * 0.55, 0.0, 0.98) * bustBaseFade * meshCull, isWireEdge);
 
-    // Photographic neural-depth portrait mode: luminance drives crisp halftone-stipple clarity
+    // Photographic luminance mode (2.5D depth relief or 360° photo-textured skeletal head)
     float photoTone = mix(aLuma, 1.0 - aLuma, uIsLight);
-    float photoAlpha = mix(0.08, 0.98, smoothstep(0.06, 0.88, photoTone));
-    photoAlpha = max(photoAlpha, isHair * (0.20 + rim * 0.38) * (1.0 - uIsLight));
+    // Back-face cull on 360° textured head so back-of-skull never bleeds through front face!
+    float photoCull = mix(mix(0.04, 1.0, frontCull), 1.0, uIsRelief);
+    float photoAlpha = mix(0.08, 0.98, smoothstep(0.06, 0.88, photoTone)) * photoCull;
+    photoAlpha = max(photoAlpha, isHair * (0.20 + rim * 0.36) * (1.0 - uIsLight) * photoCull);
     photoAlpha *= mix(0.84, 1.08, vShade);
 
     float surfaceAlpha = mix(meshAlpha, photoAlpha, uPhotoMode);
@@ -325,7 +328,8 @@ export class DotHeadCanvas {
         uCoalesce: { value: this.coalesce },
         uPulse: { value: 0 },
         uReducedMotion: { value: this.reducedMotion ? 1 : 0 },
-        uPhotoMode: { value: cloud.isPhotoRelief ? 1.0 : 0.0 },
+        uPhotoMode: { value: cloud.usePhotoTexture ? 1.0 : 0.0 },
+        uIsRelief: { value: cloud.isPhotoRelief ? 1.0 : 0.0 },
         uHoverPos: { value: new THREE.Vector3(0, 0, 10) },
         uHoverStrength: { value: 0 },
         uColorCore: { value: new THREE.Color(theme.dots.core) },
@@ -366,7 +370,8 @@ export class DotHeadCanvas {
   public setPointCloud(cloud: HeadPointCloudData, withRecombine = true): void {
     this.sourceLabel = cloud.sourceLabel;
     this.isPhotoRelief = cloud.isPhotoRelief;
-    this.material.uniforms.uPhotoMode.value = cloud.isPhotoRelief ? 1.0 : 0.0;
+    this.material.uniforms.uPhotoMode.value = cloud.usePhotoTexture ? 1.0 : 0.0;
+    this.material.uniforms.uIsRelief.value = cloud.isPhotoRelief ? 1.0 : 0.0;
 
     if (this.points) {
       this.group.remove(this.points);

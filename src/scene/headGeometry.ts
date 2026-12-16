@@ -14,7 +14,9 @@ export interface HeadPointCloudData {
   part: Float32Array;
   /** Photographic luminance [0..1] when baked from a real portrait photo */
   luma: Float32Array;
-  /** True when point cloud uses photographic luminance + 3D neural depth relief */
+  /** True when luminance texture drives shading (both 2.5D depth relief and 360° photo-textured head) */
+  usePhotoTexture: boolean;
+  /** True only for 2.5D neural depth relief (constrains gaze rotation & flattens Z) */
   isPhotoRelief: boolean;
   count: number;
   sourceLabel: string;
@@ -654,6 +656,7 @@ export function buildProceduralHeadCloud(): HeadPointCloudData {
     isAmbient: new Float32Array(ambList),
     part: new Float32Array(partList),
     luma: new Float32Array(count).fill(0.75),
+    usePhotoTexture: false,
     isPhotoRelief: false,
     count,
     sourceLabel: 'procedural bust',
@@ -841,6 +844,7 @@ function sampleMeshesToCloud(
     isAmbient: new Float32Array(ambList),
     part: new Float32Array(partList),
     luma: new Float32Array(totalCount).fill(0.75),
+    usePhotoTexture: false,
     isPhotoRelief: false,
     count: totalCount,
     sourceLabel,
@@ -884,11 +888,13 @@ export async function loadModelFromFile(file: File): Promise<HeadPointCloudData>
   return cloud;
 }
 
-function parseBakedPortraitBin(buffer: ArrayBuffer, label: string): HeadPointCloudData | null {
+function parseBakedPortraitBin(buffer: ArrayBuffer): HeadPointCloudData | null {
   if (buffer.byteLength < 8) return null;
   const view = new DataView(buffer);
   const magic = view.getUint32(0, true);
-  if (magic !== 0x50544331) return null; // 'PTC1'
+  // 'PTC1' = 2.5D neural depth portrait, 'PTC2' = 360° photo-textured skeletal 3D head
+  if (magic !== 0x50544331 && magic !== 0x50544332) return null;
+  const isRelief = magic === 0x50544331;
   const count = view.getUint32(4, true);
   if (buffer.byteLength < 8 + count * 20) return null;
 
@@ -930,9 +936,10 @@ function parseBakedPortraitBin(buffer: ArrayBuffer, label: string): HeadPointClo
     isAmbient,
     part,
     luma,
-    isPhotoRelief: true,
+    usePhotoTexture: true,
+    isPhotoRelief: isRelief,
     count,
-    sourceLabel: label,
+    sourceLabel: isRelief ? '2.5D depth portrait' : '3D textured head',
   };
 }
 
@@ -942,7 +949,7 @@ async function parseModelBuffer(
   label: string,
 ): Promise<HeadPointCloudData | null> {
   if (ext === 'bin') {
-    return parseBakedPortraitBin(buffer, '3D depth portrait');
+    return parseBakedPortraitBin(buffer);
   }
   if (ext === 'glb' || ext === 'gltf') {
     const loader = new GLTFLoader();

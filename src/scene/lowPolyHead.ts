@@ -612,6 +612,7 @@ export function buildLowPolyHeadCloud(): HeadPointCloudData {
     isAmbient: new Float32Array(ambList),
     part: new Float32Array(partList),
     luma: new Float32Array(count).fill(0.75),
+    usePhotoTexture: false,
     isPhotoRelief: false,
     count,
     sourceLabel: 'low-poly mesh',
