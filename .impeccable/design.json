@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T16:11:30+01:00",
+  "title": "Design System: Zsh Dot-Head Portfolio",
+  "extensions": {
+    "colorMeta": {
+      "ink-ground": {
+        "role": "neutral",
+        "displayName": "Ink Ground",
+        "canonical": "#14151a",
+        "tonalRamp": ["#0a0b0e", "#14151a", "#1b1d24", "#232630", "#343846", "#585d6e", "#9498a6", "#e6e8ee"]
+      },
+      "kanagawa-amber": {
+        "role": "primary",
+        "displayName": "Kanagawa Amber",
+        "canonical": "#dca561",
+        "tonalRamp": ["#3b2912", "#63451f", "#8f6530", "#b88547", "#dca561", "#e6ba83", "#f0d3ae", "#faf0e2"]
+      },
+      "ansi-sage": {
+        "role": "secondary",
+        "displayName": "ANSI Sage",
+        "canonical": "#98bb6c",
+        "tonalRamp": ["#212b15", "#3b4c26", "#587039", "#789650", "#98bb6c", "#b4cf91", "#d1e3b8", "#edf5e2"]
+      },
+      "ansi-slate-blue": {
+        "role": "secondary",
+        "displayName": "ANSI Slate Blue",
+        "canonical": "#7fb4ca",
+        "tonalRamp": ["#192830", "#2c4654", "#446a7d", "#608fa6", "#7fb4ca", "#a2cadb", "#c6dfeb", "#eaf4f8"]
+      },
+      "bone-foreground": {
+        "role": "neutral",
+        "displayName": "Bone Foreground",
+        "canonical": "#e6dfd3",
+        "tonalRamp": ["#23211e", "#3d3934", "#5c564f", "#7d766d", "#9e968b", "#c2bab0", "#e6dfd3", "#f7f4ef"]
+      }
+    },
+    "typographyMeta": {
+      "terminal-header": { "displayName": "Terminal Header", "purpose": "Neofetch identity line (user@host)." },
+      "terminal-body": { "displayName": "Terminal Body", "purpose": "Commands, resume specs, projects, and shell output." },
+      "terminal-meta": { "displayName": "Terminal Meta", "purpose": "Dot-head caption, RPROMPT, sample tag, and command chips." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "transition-theme", "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Smooth palette switching across terminal ground and ink." },
+      { "name": "cursor-blink", "value": "1.05s steps(1, end) infinite", "purpose": "Tactile GPU-terminal cursor pulse when prompt is focused." },
+      { "name": "dothead-coalesce", "value": "1300ms exponential ease-out", "purpose": "Assembles 22k particles from atmospheric mist into sculpted head on load." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "860px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Command Chip",
+      "kind": "chip",
+      "refersTo": "command-chip",
+      "description": "Clickable shell shortcut that auto-types and executes a portfolio command.",
+      "html": "<button type=\"button\" class=\"ds-chip\">projects</button>",
+      "css": ".ds-chip { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1; padding: 6px 11px; border-radius: 3px; border: 1px solid #2c303d; background: #1b1d24; color: #b4aea3; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease; } .ds-chip:hover { border-color: #dca561; background: #232630; color: #e6dfd3; } .ds-chip:focus-visible { outline: 2px solid #dca561; outline-offset: 2px; } .ds-chip:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "ANSI Theme Swatches",
+      "kind": "custom",
+      "refersTo": "ansi-swatch",
+      "description": "Flush 8-color neofetch ANSI strip that switches both terminal and 3D dot-head palettes.",
+      "html": "<div class=\"ds-swatches\"><button type=\"button\" class=\"ds-swatch is-active\" style=\"background:#2a2c36\" aria-pressed=\"true\"></button><button type=\"button\" class=\"ds-swatch\" style=\"background:#e46876\" aria-pressed=\"false\"></button><button type=\"button\" class=\"ds-swatch\" style=\"background:#98bb6c\" aria-pressed=\"false\"></button><button type=\"button\" class=\"ds-swatch\" style=\"background:#dca561\" aria-pressed=\"false\"></button></div>",
+      "css": ".ds-swatches { display: inline-flex; padding-bottom: 5px; } .ds-swatch { border: 0; width: 30px; height: 17px; padding: 0; cursor: pointer; position: relative; transition: transform 140ms ease, filter 140ms ease; } .ds-swatch:hover { filter: brightness(1.15); transform: translateY(-1px); } .ds-swatch:focus-visible { outline: 2px solid #dca561; outline-offset: 2px; } .ds-swatch.is-active::after { content: ''; position: absolute; left: 3px; right: 3px; bottom: -5px; height: 2px; background: #dca561; }"
+    },
+    {
+      "name": "Live Zsh Prompt",
+      "kind": "input",
+      "refersTo": "terminal-input",
+      "description": "Borderless interactive prompt with user@host, cwd, tactile block cursor, and right-aligned RPROMPT.",
+      "html": "<div class=\"ds-prompt\"><span class=\"ds-user\">emanuele</span><span class=\"ds-at\">@</span><span class=\"ds-host\">dev</span><span class=\"ds-cwd\">~</span><span class=\"ds-sym\">%</span><span class=\"ds-cursor\"></span><span class=\"ds-ph\">help · ls · projects</span></div>",
+      "css": ".ds-prompt { display: inline-flex; align-items: baseline; font-family: 'JetBrains Mono', monospace; font-size: 14px; background: #14151a; color: #e6dfd3; padding: 8px 12px; } .ds-user { color: #98bb6c; font-weight: 600; } .ds-at { color: #948f85; } .ds-host { color: #7fb4ca; font-weight: 600; } .ds-cwd { color: #dca561; margin-left: 8px; } .ds-sym { color: #dca561; margin: 0 10px 0 8px; } .ds-cursor { display: inline-block; width: 0.62ch; height: 1.15em; background: #dca561; vertical-align: -2px; } .ds-ph { color: #948f85; margin-left: 0.8ch; }"
+    },
+    {
+      "name": "Neofetch Spec Link",
+      "kind": "button",
+      "refersTo": "terminal-input",
+      "description": "Restrained clickable resume spec value that triggers its corresponding shell command.",
+      "html": "<button type=\"button\" class=\"ds-spec-link\">4 builds in ~/projects/</button>",
+      "css": ".ds-spec-link { border: 0; background: none; padding: 0; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #7fb4ca; cursor: pointer; text-decoration: none; transition: color 140ms ease; } .ds-spec-link:hover, .ds-spec-link:focus-visible { color: #dca561; text-decoration: underline; text-underline-offset: 3px; outline: none; } .ds-spec-link:focus-visible { outline: 2px solid #dca561; outline-offset: 2px; }"
+    },
+    {
+      "name": "Palette Pill",
+      "kind": "button",
+      "refersTo": "command-chip",
+      "description": "Named theme selector printed by the `theme` command.",
+      "html": "<button type=\"button\" class=\"ds-theme-pill\"><span class=\"ds-dot-bg\"></span><span class=\"ds-dot-acc\"></span><span>kanagawa</span></button>",
+      "css": ".ds-theme-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #e6dfd3; background: #1b1d24; border: 1px solid #dca561; border-radius: 3px; cursor: pointer; } .ds-theme-pill:hover { background: #232630; } .ds-theme-pill:focus-visible { outline: 2px solid #dca561; outline-offset: 2px; } .ds-dot-bg { width: 11px; height: 11px; border-radius: 50%; background: #14151a; border: 1.5px solid #dca561; } .ds-dot-acc { width: 6px; height: 6px; border-radius: 50%; background: #dca561; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Living GPU Terminal",
+    "overview": "The entire browser viewport operates as a borderless modern GPU terminal (Ghostty / Kitty lineage) rather than a web page dressed in a fake OS window frame. Hierarchy comes exclusively from monospace alignment, restrained ANSI color roles, and the living 3D WebGL point-cloud head replacing static neofetch ASCII art.\n\nEvery surface rejects web-card bloat, macOS traffic-light chrome, neon glow halos, and marketing preambles. Both terminal power users and non-CLI visitors move seamlessly through the same surface via live keyboard entry (Tab completion, history, virtual POSIX filesystem) or zero-friction clickable command chips and palette swatches.",
+    "keyCharacteristics": [
+      "Full-bleed ink canvas with zero decorative window chrome or cards.",
+      "Sculptural 22k-dot WebGL point-cloud bust with viewport-wide gaze tracking, curl-noise mist wisps, cursor hover ripple, and click dissolve-recombine pulses.",
+      "Authentic zsh prompt grammar with tactile block cursor, inline autosuggestion ghost text, and right-aligned RPROMPT.",
+      "Eight WCAG-AA audited terminal palettes (7 dark, 1 warm paper light) hot-swappable directly from the flush ANSI neofetch color strip."
+    ],
+    "rules": [
+      {
+        "name": "The Single-Canvas Rule",
+        "body": "Never wrap terminal outputs in elevated cards or drop-shadowed modals; reserve tonal elevation (#1b1d24) strictly for interactive pills, swatches, and literal <pre> code blocks.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do preserve ≥4.5:1 contrast for body, subtle metadata, and input placeholder text (opacity: 1) across all 8 palettes.",
+      "Do mark synthetic placeholder copy and procedural assets visibly until replaced in src/config/portfolio.ts or public/models/head.glb.",
+      "Do keep prefers-reduced-motion static (no cursor blink, no particle turbulence or dissolve bursts) while preserving full legibility and click interactivity."
+    ],
+    "donts": [
+      "Don't add fake OS titlebars, traffic-light window controls, or floating desktop window frames around the terminal.",
+      "Don't apply default full-sentence underlines to multi-word spec values or add CSS box-shadow neon halos.",
+      "Don't duplicate WebGL contexts across repeated neofetch runs; snapshot prior canvases before disposing old renderers."
+    ]
+  }
+}
