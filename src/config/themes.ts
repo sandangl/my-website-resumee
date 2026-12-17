@@ -20,253 +20,68 @@ export interface TerminalTheme {
   };
 }
 
-export const THEMES: TerminalTheme[] = [
-  {
-    id: 'kanagawa',
-    label: 'kanagawa',
-    scheme: 'dark',
-    bg: '#14151a',
-    bgElevated: '#1b1d24',
-    bgHover: '#232630',
-    border: '#2c303d',
-    fg: '#e6dfd3',
-    fgMuted: '#b4aea3',
-    fgSubtle: '#948f85',
-    accent: '#dca561',
-    ansi: [
-      '#2a2c36',
-      '#e46876',
-      '#98bb6c',
-      '#dca561',
-      '#7fb4ca',
-      '#957fb8',
-      '#7aa89f',
-      '#dcd7ba',
-    ],
-    dots: {
-      core: '#d9d2c5',
-      highlight: '#f7f1e3',
-      mist: '#7fb4ca',
-      rim: '#dca561',
-      isLight: false,
-    },
-  },
-  {
-    id: 'vesper',
-    label: 'vesper',
-    scheme: 'dark',
-    bg: '#101012',
-    bgElevated: '#17171a',
-    bgHover: '#202025',
-    border: '#2b2b31',
-    fg: '#e8e6e3',
-    fgMuted: '#b2afab',
-    fgSubtle: '#918e8a',
-    accent: '#ffc799',
-    ansi: [
-      '#28282d',
-      '#f28779',
-      '#99ffe4',
-      '#ffc799',
-      '#8cb4ff',
-      '#c8a5ff',
-      '#7fd6c2',
-      '#e8e6e3',
-    ],
-    dots: {
-      core: '#dedad4',
-      highlight: '#fff4e6',
-      mist: '#99ffe4',
-      rim: '#ffc799',
-      isLight: false,
-    },
-  },
-  {
-    id: 'nord',
-    label: 'nord',
-    scheme: 'dark',
-    bg: '#191e26',
-    bgElevated: '#212732',
-    bgHover: '#2a3240',
-    border: '#343e4f',
-    fg: '#eceff4',
-    fgMuted: '#b2bfd2',
-    fgSubtle: '#8e9eb4',
-    accent: '#88c0d0',
-    ansi: [
-      '#323b4a',
-      '#d06f79',
-      '#a3be8c',
-      '#ebcb8b',
-      '#81a1c1',
-      '#b48ead',
-      '#88c0d0',
-      '#e5e9f0',
-    ],
-    dots: {
-      core: '#d8dee9',
-      highlight: '#f5f8fc',
-      mist: '#88c0d0',
-      rim: '#81a1c1',
-      isLight: false,
-    },
-  },
-  {
-    id: 'gruvbox',
-    label: 'gruvbox',
-    scheme: 'dark',
-    bg: '#1c1e1f',
-    bgElevated: '#252728',
-    bgHover: '#2f3132',
-    border: '#3c3836',
-    fg: '#ebdbb2',
-    fgMuted: '#c7b99e',
-    fgSubtle: '#a19582',
-    accent: '#fabd2f',
-    ansi: [
-      '#3c3836',
-      '#fb4934',
-      '#b8bb26',
-      '#fabd2f',
-      '#83a598',
-      '#d3869b',
-      '#8ec07c',
-      '#ebdbb2',
-    ],
-    dots: {
-      core: '#e5d4aa',
-      highlight: '#fbf1c7',
-      mist: '#8ec07c',
-      rim: '#fabd2f',
-      isLight: false,
-    },
-  },
-  {
-    id: 'rose-pine',
-    label: 'rose-pine',
-    scheme: 'dark',
-    bg: '#161420',
-    bgElevated: '#1f1d2e',
-    bgHover: '#28253a',
-    border: '#35314b',
-    fg: '#e0def4',
-    fgMuted: '#b0accb',
-    fgSubtle: '#8e89ab',
-    accent: '#ebbcba',
-    ansi: [
-      '#312d45',
-      '#eb6f92',
-      '#9ccfd8',
-      '#f6c177',
-      '#7ea8be',
-      '#c4a7e7',
-      '#ebbcba',
-      '#e0def4',
-    ],
-    dots: {
-      core: '#dcd9f0',
-      highlight: '#f5f3ff',
-      mist: '#9ccfd8',
-      rim: '#ebbcba',
-      isLight: false,
-    },
-  },
-  {
-    id: 'everforest',
-    label: 'everforest',
-    scheme: 'dark',
-    bg: '#1a201e',
-    bgElevated: '#222927',
-    bgHover: '#2b3431',
-    border: '#38433f',
-    fg: '#dfd7c3',
-    fgMuted: '#adb7a8',
-    fgSubtle: '#8b9687',
-    accent: '#a7c080',
-    ansi: [
-      '#333d39',
-      '#e67e80',
-      '#a7c080',
-      '#dbbc7f',
-      '#7fbbb3',
-      '#d699b6',
-      '#83c092',
-      '#dfd7c3',
-    ],
-    dots: {
-      core: '#d7cfbc',
-      highlight: '#f2ead7',
-      mist: '#83c092',
-      rim: '#dbbc7f',
-      isLight: false,
-    },
-  },
-  {
-    id: 'monochrome',
-    label: 'monochrome',
-    scheme: 'dark',
-    bg: '#0f1012',
-    bgElevated: '#17181b',
-    bgHover: '#202226',
-    border: '#2d3036',
-    fg: '#ececef',
-    fgMuted: '#acafb7',
-    fgSubtle: '#868992',
-    accent: '#ef5b4c',
-    ansi: [
-      '#282a30',
-      '#ef5b4c',
-      '#b8bcc4',
-      '#d4d7de',
-      '#9599a3',
-      '#b2b5be',
-      '#ced1d8',
-      '#ececef',
-    ],
-    dots: {
-      core: '#d4d6dc',
-      highlight: '#ffffff',
-      mist: '#8a8e98',
-      rim: '#ef5b4c',
-      isLight: false,
-    },
-  },
-  {
-    id: 'paper',
-    label: 'paper',
-    scheme: 'light',
-    bg: '#f2ede4',
-    bgElevated: '#e8e1d5',
-    bgHover: '#dfd7c8',
-    border: '#cbc1b1',
-    fg: '#1f1d1a',
-    fgMuted: '#504a42',
-    fgSubtle: '#645d53',
-    accent: '#b24b2e',
-    ansi: [
-      '#2e2b26',
-      '#b24b2e',
-      '#466c45',
-      '#9b6b1d',
-      '#35627c',
-      '#6d4e7f',
-      '#2f6f6a',
-      '#585249',
-    ],
-    dots: {
-      core: '#2c2925',
-      highlight: '#12100e',
-      mist: '#35627c',
-      rim: '#b24b2e',
-      isLight: true,
-    },
-  },
-];
+export interface ThemesAsset {
+  defaultTheme?: string;
+  themes: TerminalTheme[];
+}
 
-export const DEFAULT_THEME_ID = 'kanagawa';
+const FALLBACK_DRACULA: TerminalTheme = {
+  id: 'dracula',
+  label: 'dracula',
+  scheme: 'dark',
+  bg: '#282a36',
+  bgElevated: '#313442',
+  bgHover: '#3a3d4e',
+  border: '#44475a',
+  fg: '#f8f8f2',
+  fgMuted: '#cbd0e6',
+  fgSubtle: '#8c98c9',
+  accent: '#bd93f9',
+  ansi: [
+    '#21222c',
+    '#ff5555',
+    '#50fa7b',
+    '#f1fa8c',
+    '#bd93f9',
+    '#ff79c6',
+    '#8be9fd',
+    '#f8f8f2',
+  ],
+  dots: {
+    core: '#e4e6f2',
+    highlight: '#ffffff',
+    mist: '#8be9fd',
+    rim: '#bd93f9',
+    isLight: false,
+  },
+};
+
+export let THEMES: TerminalTheme[] = [FALLBACK_DRACULA];
+export let DEFAULT_THEME_ID = 'dracula';
+
+export async function loadThemes(url = './assets/themes.json'): Promise<void> {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Failed to load themes JSON (${res.status} ${res.statusText})`);
+  }
+  const data = (await res.json()) as ThemesAsset | TerminalTheme[];
+  const list = Array.isArray(data) ? data : data.themes;
+  if (Array.isArray(list) && list.length > 0) {
+    THEMES = list;
+  }
+  if (!Array.isArray(data) && data.defaultTheme) {
+    DEFAULT_THEME_ID = data.defaultTheme;
+  } else if (!THEMES.some((t) => t.id === DEFAULT_THEME_ID)) {
+    DEFAULT_THEME_ID = THEMES[0].id;
+  }
+}
 
 export function getThemeById(id: string): TerminalTheme {
-  return THEMES.find((t) => t.id === id) ?? THEMES[0];
+  return (
+    THEMES.find((t) => t.id === id) ??
+    THEMES.find((t) => t.id === DEFAULT_THEME_ID) ??
+    THEMES[0]
+  );
 }
 
 export function applyThemeToDocument(theme: TerminalTheme): void {

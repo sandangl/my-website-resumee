@@ -115,7 +115,7 @@ export class VirtualFS {
         'about.md': {
           type: 'file',
           name: 'about.md',
-          size: '412B',
+          size: `${PORTFOLIO.about.join('\n\n').length}B`,
           updated: '2026-12',
           content: PORTFOLIO.about.join('\n\n'),
         },

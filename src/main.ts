@@ -1,11 +1,12 @@
 import './styles/terminal.css';
 
-import { PORTFOLIO } from './config/portfolio';
+import { PORTFOLIO, loadPortfolio } from './config/portfolio';
 import {
   DEFAULT_THEME_ID,
   THEMES,
   applyThemeToDocument,
   getThemeById,
+  loadThemes,
   type TerminalTheme,
 } from './config/themes';
 import { CrtOverlay } from './scene/CrtOverlay';
@@ -28,13 +29,9 @@ const rpromptEl = document.getElementById('rprompt') as HTMLElement;
 const quickChipsEl = document.getElementById('quick-chips') as HTMLElement;
 const dropOverlay = document.getElementById('drop-overlay') as HTMLElement;
 
-let activeTheme: TerminalTheme = getThemeById(
-  window.localStorage.getItem('portfolio-theme') ?? DEFAULT_THEME_ID,
-);
-applyThemeToDocument(activeTheme);
-
-const initialCrt = window.localStorage.getItem('portfolio-crt') !== 'off';
-const crtOverlay = new CrtOverlay(activeTheme, initialCrt);
+let activeTheme: TerminalTheme = getThemeById(DEFAULT_THEME_ID);
+let crtOverlay: CrtOverlay | null = null;
+let shell!: ZshShell;
 
 let currentCloud: HeadPointCloudData | null = null;
 let activeDotHead: DotHeadCanvas | null = null;
@@ -73,6 +70,7 @@ function createPromptNode(cwd: string): DocumentFragment {
 }
 
 function updateLivePrompt(): void {
+  if (!shell) return;
   promptPrefixEl.replaceChildren(createPromptNode(shell.getPromptCwd()));
   rpromptEl.textContent = `${activeTheme.label} · Tab · drop .glb`;
 }
@@ -83,6 +81,7 @@ function updateCaret(): void {
 }
 
 function updateGhost(): void {
+  if (!shell) return;
   const suggestion = shell.getSuggestion(cmdInput.value);
   cmdGhost.textContent = suggestion;
   updateCaret();
@@ -107,7 +106,7 @@ function setTheme(themeId: string): TerminalTheme | null {
   applyThemeToDocument(found);
   window.localStorage.setItem('portfolio-theme', found.id);
   activeDotHead?.setTheme(found);
-  crtOverlay.setTheme(found);
+  crtOverlay?.setTheme(found);
   syncSwatchesInDom();
   return found;
 }
@@ -257,7 +256,7 @@ function buildNeofetchElement(): HTMLElement {
     btn.type = 'button';
     btn.className = `swatch-btn${isActive ? ' is-active' : ''}`;
     btn.dataset.themeId = theme.id;
-    btn.style.background = `var(--ansi-${idx})`;
+    btn.style.background = idx < 8 ? `var(--ansi-${idx})` : theme.accent;
     btn.title = `Switch palette → ${theme.label}`;
     btn.setAttribute('aria-label', `Switch terminal theme to ${theme.label}`);
     btn.setAttribute('aria-pressed', String(isActive));
@@ -291,49 +290,53 @@ function buildNeofetchElement(): HTMLElement {
   return root;
 }
 
-const shell = new ZshShell({
-  renderNeofetch: () => buildNeofetchElement(),
-  setTheme: (id) => setTheme(id),
-  getTheme: () => activeTheme,
-  setHeadMode: async (mode) => {
-    if (mode === 'textured' && PORTFOLIO.texturedModelPath) {
-      const loaded = await loadModelFromUrl(PORTFOLIO.texturedModelPath);
-      if (!loaded) return false;
-      mountInitialCloud(loaded);
+function createShell(): ZshShell {
+  return new ZshShell({
+    renderNeofetch: () => buildNeofetchElement(),
+    setTheme: (id) => setTheme(id),
+    getTheme: () => activeTheme,
+    setHeadMode: async (mode) => {
+      if (mode === 'textured' && PORTFOLIO.texturedModelPath) {
+        const loaded = await loadModelFromUrl(PORTFOLIO.texturedModelPath);
+        if (!loaded) return false;
+        mountInitialCloud(loaded);
+        return true;
+      }
+      if (mode === 'lowpoly') {
+        mountInitialCloud(buildLowPolyHeadCloud());
+        return true;
+      }
+      if (mode === 'photo' && PORTFOLIO.modelPath) {
+        const loaded = await loadModelFromUrl(PORTFOLIO.modelPath);
+        if (!loaded) return false;
+        mountInitialCloud(loaded);
+        return true;
+      }
+      return false;
+    },
+    setCrt: (mode) => {
+      if (!crtOverlay) return false;
+      const next = mode ? mode === 'on' : !crtOverlay.isEnabled();
+      crtOverlay.setEnabled(next);
+      window.localStorage.setItem('portfolio-crt', next ? 'on' : 'off');
+      return next;
+    },
+    triggerMist: () => {
+      if (!activeDotHead) return false;
+      activeDotHead.triggerPulse();
       return true;
-    }
-    if (mode === 'lowpoly') {
-      mountInitialCloud(buildLowPolyHeadCloud());
-      return true;
-    }
-    if (mode === 'photo' && PORTFOLIO.modelPath) {
-      const loaded = await loadModelFromUrl(PORTFOLIO.modelPath);
-      if (!loaded) return false;
-      mountInitialCloud(loaded);
-      return true;
-    }
-    return false;
-  },
-  setCrt: (mode) => {
-    const next = mode ? mode === 'on' : !crtOverlay.isEnabled();
-    crtOverlay.setEnabled(next);
-    window.localStorage.setItem('portfolio-crt', next ? 'on' : 'off');
-    return next;
-  },
-  triggerMist: () => {
-    if (!activeDotHead) return false;
-    activeDotHead.triggerPulse();
-    return true;
-  },
-  clearTerminal: () => {
-    disposeActiveDotHead(false);
-    historyEl.replaceChildren();
-  },
-  runCommand: (cmd) => runCommandAnimated(cmd),
-  getHeadSourceLabel: () => currentCloud?.sourceLabel ?? 'loading',
-});
+    },
+    clearTerminal: () => {
+      disposeActiveDotHead(false);
+      historyEl.replaceChildren();
+    },
+    runCommand: (cmd) => runCommandAnimated(cmd),
+    getHeadSourceLabel: () => currentCloud?.sourceLabel ?? 'loading',
+  });
+}
 
 function executeCommand(raw: string, opts: { scroll?: boolean } = {}): void {
+  if (!shell) return;
   const { scroll = true } = opts;
   const trimmed = raw.trim();
   if (!trimmed) return;
@@ -438,6 +441,7 @@ cmdInput.addEventListener('blur', () => {
 });
 
 cmdInput.addEventListener('keydown', (e) => {
+  if (!shell) return;
   if (e.key === 'Enter') {
     e.preventDefault();
     executeCommand(cmdInput.value);
@@ -562,11 +566,6 @@ window.addEventListener('drop', async (e) => {
   }
 });
 
-/* ---------- Boot Session ---------- */
-updateLivePrompt();
-renderQuickChips();
-executeCommand('neofetch', { scroll: false });
-
 function mountInitialCloud(cloud: HeadPointCloudData): void {
   currentCloud = cloud;
   if (activeDotHead) {
@@ -579,22 +578,52 @@ function mountInitialCloud(cloud: HeadPointCloudData): void {
   }
 }
 
-// Boot default head mode ('textured' 360° photo-mapped head, 'lowpoly', or 'photo')
-if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
-  loadModelFromUrl(PORTFOLIO.texturedModelPath).then((customCloud) => {
-    mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
-  });
-} else if (PORTFOLIO.defaultHead === 'photo' && PORTFOLIO.modelPath) {
-  loadModelFromUrl(PORTFOLIO.modelPath).then((customCloud) => {
-    mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
-  });
-} else {
-  mountInitialCloud(buildLowPolyHeadCloud());
+/* ---------- Boot Session ---------- */
+async function boot(): Promise<void> {
+  try {
+    await Promise.all([loadThemes(), loadPortfolio()]);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to load configuration assets.';
+    const notice = document.createElement('div');
+    notice.className = 'out-line tone-red';
+    notice.textContent = msg;
+    historyEl.append(notice);
+  }
+
+  activeTheme = getThemeById(
+    window.localStorage.getItem('portfolio-theme') ?? DEFAULT_THEME_ID,
+  );
+  applyThemeToDocument(activeTheme);
+  document.title = `${PORTFOLIO.handle}@${PORTFOLIO.host} — zsh`;
+
+  const initialCrt = window.localStorage.getItem('portfolio-crt') !== 'off';
+  crtOverlay = new CrtOverlay(activeTheme, initialCrt);
+
+  shell = createShell();
+
+  updateLivePrompt();
+  renderQuickChips();
+  executeCommand('neofetch', { scroll: false });
+
+  // Boot default head mode ('textured' 360° photo-mapped head, 'lowpoly', or 'photo')
+  if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
+    loadModelFromUrl(PORTFOLIO.texturedModelPath).then((customCloud) => {
+      mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
+    });
+  } else if (PORTFOLIO.defaultHead === 'photo' && PORTFOLIO.modelPath) {
+    loadModelFromUrl(PORTFOLIO.modelPath).then((customCloud) => {
+      mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
+    });
+  } else {
+    mountInitialCloud(buildLowPolyHeadCloud());
+  }
+
+  // Keep keyboard ready on desktop without triggering mobile virtual keyboard on load
+  if (window.matchMedia('(pointer: fine)').matches) {
+    cmdInput.focus({ preventScroll: true });
+    promptRowEl.classList.add('is-focused');
+    updateCaret();
+  }
 }
 
-// Keep keyboard ready on desktop without triggering mobile virtual keyboard on load
-if (window.matchMedia('(pointer: fine)').matches) {
-  cmdInput.focus({ preventScroll: true });
-  promptRowEl.classList.add('is-focused');
-  updateCaret();
-}
+void boot();

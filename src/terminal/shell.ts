@@ -246,7 +246,7 @@ export class ZshShell {
       ['skills', 'languages, graphics & systems stack'],
       ['about', 'short bio & 3D head swap instructions'],
       ['contact', 'email & GitHub links'],
-      ['theme [name]', 'switch terminal + 3D dot color palette (8 themes)'],
+      ['theme [name]', `switch terminal + 3D dot color palette (${THEMES.length} themes)`],
       ['head [mode]', 'switch 3D head mode (`textured` | `lowpoly` | `photo`)'],
       ['crt [on|off]', 'toggle subtle CRT scanline & curvature shader'],
       ['mist', 'trigger dissolve-and-recombine wave on the 3D head'],
@@ -314,10 +314,14 @@ export class ZshShell {
       list.append(item);
     }
 
-    const tip = el('div', 'out-footnote');
-    tip.append('Click any project above or run ');
-    tip.append(this.makeCmdLink(`cat ~/projects/${PORTFOLIO.projects[0].slug}.md`));
-    wrap.append(list, tip);
+    if (PORTFOLIO.projects.length > 0) {
+      const tip = el('div', 'out-footnote');
+      tip.append('Click any project above or run ');
+      tip.append(this.makeCmdLink(`cat ~/projects/${PORTFOLIO.projects[0].slug}.md`));
+      wrap.append(list, tip);
+    } else {
+      wrap.append(list);
+    }
     return wrap;
   }
 

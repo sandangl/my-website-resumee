@@ -4,23 +4,23 @@
 @import '@fontsource/jetbrains-mono/700.css';
 
 :root {
-  --bg: #14151a;
-  --bg-elevated: #1b1d24;
-  --bg-hover: #232630;
-  --border: #2c303d;
-  --fg: #e6dfd3;
-  --fg-muted: #b4aea3;
-  --fg-subtle: #948f85;
-  --accent: #dca561;
+  --bg: #282a36;
+  --bg-elevated: #313442;
+  --bg-hover: #3a3d4e;
+  --border: #44475a;
+  --fg: #f8f8f2;
+  --fg-muted: #cbd0e6;
+  --fg-subtle: #8c98c9;
+  --accent: #bd93f9;
 
-  --ansi-0: #2a2c36;
-  --ansi-1: #e46876;
-  --ansi-2: #98bb6c;
-  --ansi-3: #dca561;
-  --ansi-4: #7fb4ca;
-  --ansi-5: #957fb8;
-  --ansi-6: #7aa89f;
-  --ansi-7: #dcd7ba;
+  --ansi-0: #21222c;
+  --ansi-1: #ff5555;
+  --ansi-2: #50fa7b;
+  --ansi-3: #f1fa8c;
+  --ansi-4: #bd93f9;
+  --ansi-5: #ff79c6;
+  --ansi-6: #8be9fd;
+  --ansi-7: #f8f8f2;
 
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius-sm: 3px;
@@ -882,7 +882,7 @@ html.crt-active[data-theme]:not([data-theme='paper']) .terminal {
   }
 
   .swatch-btn {
-    width: 26px;
+    width: 24px;
     height: 15px;
   }
 
