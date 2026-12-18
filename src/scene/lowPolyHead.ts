@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { HeadPointCloudData } from './headGeometry';
+import { DOT_COUNT_MESH } from './dotBudget';
 
 interface TriSpec {
   ax: number; ay: number; az: number;
@@ -430,7 +431,7 @@ export function buildLowPolyHeadCloud(): HeadPointCloudData {
     cumArea[i] = totalArea;
   }
 
-  const surfaceDots = 17800;
+  const surfaceDots = 62200;
   for (let i = 0; i < surfaceDots; i++) {
     const r = rand() * totalArea;
     let lo = 0;
@@ -581,7 +582,7 @@ export function buildLowPolyHeadCloud(): HeadPointCloudData {
   // 6. Ambient curling mist wisps peeling off outer low-poly silhouette & base
   // =========================================================================
   const surfCount = posList.length / 3;
-  const ambientCount = 2100;
+  const ambientCount = Math.max(0, DOT_COUNT_MESH - surfCount);
   for (let i = 0; i < ambientCount; i++) {
     const idx = Math.floor(rand() * surfCount);
     const p3 = idx * 3;

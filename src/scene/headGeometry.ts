@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
+import { DOT_COUNT_BAKED, DOT_COUNT_MESH } from './dotBudget';
 
 export interface HeadPointCloudData {
   positions: Float32Array;
@@ -665,17 +666,93 @@ export function buildProceduralHeadCloud(): HeadPointCloudData {
 
 /* ---------- Drop-In External 3D Model Sampler (.glb / .gltf / .obj / .ply) ---------- */
 
+interface CollectedMeshPart {
+  geometry: THREE.BufferGeometry;
+  part: number;
+  luma: number;
+  densityWeight: number;
+  sizeMul: number;
+  /** 0 = base mesh, 1 = sclera, 2 = iris, 3 = pupil, 4 = lash/brow/mouth/catchlight */
+  decalPriority: number;
+  lowMist: boolean;
+}
+
+function classifyExternalMesh(obj: THREE.Mesh): Omit<CollectedMeshPart, 'geometry'> | null {
+  const rawMat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+  const stdMat = rawMat as THREE.MeshStandardMaterial | undefined;
+
+  if (stdMat && stdMat.transparent && (stdMat.opacity ?? 1) < 0.35) {
+    // Skip transparent lens glass discs so eye decals behind lenses stay crisp
+    return null;
+  }
+
+  const tag = `${obj.name} ${stdMat?.name ?? ''}`.toLowerCase();
+  let matLuma = 0.75;
+  if (stdMat?.color) {
+    const srgb = { r: 0.75, g: 0.75, b: 0.75 };
+    stdMat.color.getRGB(srgb, THREE.SRGBColorSpace);
+    matLuma = THREE.MathUtils.clamp(0.2126 * srgb.r + 0.7152 * srgb.g + 0.0722 * srgb.b, 0.02, 1.0);
+  }
+
+  if (tag.includes('glass') || tag.includes('frame')) {
+    return { part: 2, luma: 0.86, densityWeight: 4.8, sizeMul: 0.88, decalPriority: 0, lowMist: true };
+  }
+  if (tag.includes('catchlight')) {
+    return { part: 4, luma: 1.0, densityWeight: 28.0, sizeMul: 1.16, decalPriority: 4, lowMist: true };
+  }
+  if (tag.includes('sclera')) {
+    return { part: 4, luma: 0.96, densityWeight: 9.5, sizeMul: 0.88, decalPriority: 1, lowMist: true };
+  }
+  if (tag.includes('iris')) {
+    return { part: 1, luma: 0.38, densityWeight: 11.0, sizeMul: 0.88, decalPriority: 2, lowMist: true };
+  }
+  if (tag.includes('pupil')) {
+    return { part: 1, luma: 0.03, densityWeight: 10.0, sizeMul: 0.92, decalPriority: 3, lowMist: true };
+  }
+  if (tag.includes('lash') || tag.includes('mouth') || tag.includes('smile')) {
+    return { part: 1, luma: 0.09, densityWeight: 15.0, sizeMul: 0.94, decalPriority: 4, lowMist: true };
+  }
+  if (tag.includes('brow')) {
+    return { part: 1, luma: 0.09, densityWeight: 9.5, sizeMul: 0.96, decalPriority: 4, lowMist: true };
+  }
+  if (tag.includes('hair') || tag.includes('curl')) {
+    return { part: 1, luma: 0.22, densityWeight: 0.92, sizeMul: 0.98, decalPriority: 0, lowMist: false };
+  }
+  if (tag.includes('lapel') || tag.includes('button')) {
+    const boost = tag.includes('button') ? 12.0 : 2.6;
+    return { part: 3, luma: 0.64, densityWeight: boost, sizeMul: 0.94, decalPriority: 0, lowMist: false };
+  }
+  if (tag.includes('shirt')) {
+    return { part: 3, luma: 0.18, densityWeight: 1.15, sizeMul: 0.94, decalPriority: 0, lowMist: false };
+  }
+  if (tag.includes('blazer') || tag.includes('jacket') || tag.includes('collar')) {
+    return { part: 3, luma: 0.44, densityWeight: 0.95, sizeMul: 0.96, decalPriority: 0, lowMist: false };
+  }
+  if (tag.includes('skin') || tag.includes('head') || tag.includes('ear') || tag.includes('neck')) {
+    return { part: 0, luma: 0.75, densityWeight: 1.35, sizeMul: 0.86, decalPriority: 0, lowMist: false };
+  }
+
+  // Fallback for arbitrary dropped .glb/.obj models using material metallic/luminance cues
+  if ((stdMat?.metalness ?? 0) > 0.55) {
+    return { part: 2, luma: 0.85, densityWeight: 2.0, sizeMul: 0.92, decalPriority: 0, lowMist: true };
+  }
+  if (matLuma < 0.24) {
+    return { part: 1, luma: matLuma, densityWeight: 1.1, sizeMul: 0.96, decalPriority: 0, lowMist: false };
+  }
+  return { part: 0, luma: matLuma, densityWeight: 1.0, sizeMul: 0.94, decalPriority: 0, lowMist: false };
+}
+
 function sampleMeshesToCloud(
-  geometries: THREE.BufferGeometry[],
+  meshParts: CollectedMeshPart[],
   sourceLabel: string,
-  targetPoints = 18500,
+  targetPoints = Math.round(DOT_COUNT_MESH * 0.9),
 ): HeadPointCloudData {
   const rand = mulberry32(0x1337c0de);
 
   const box = new THREE.Box3();
-  for (const geo of geometries) {
-    geo.computeBoundingBox();
-    if (geo.boundingBox) box.union(geo.boundingBox);
+  for (const item of meshParts) {
+    item.geometry.computeBoundingBox();
+    if (item.geometry.boundingBox) box.union(item.geometry.boundingBox);
   }
   const center = new THREE.Vector3();
   const size = new THREE.Vector3();
@@ -691,16 +768,31 @@ function sampleMeshesToCloud(
     nax: number; nay: number; naz: number;
     nbx: number; nby: number; nbz: number;
     ncx: number; ncy: number; ncz: number;
-    cumArea: number;
+    part: number;
+    luma: number;
+    sizeMul: number;
+    decalPriority: number;
+    lowMist: boolean;
+    cumWeight: number;
   }
 
   const tris: Tri[] = [];
-  let totalArea = 0;
+  let totalWeight = 0;
   const ab = new THREE.Vector3();
   const ac = new THREE.Vector3();
   const cross = new THREE.Vector3();
 
-  for (const geo of geometries) {
+  // Layered 2D front-face decal priority grid (catchlight/lash/brow/mouth > pupil > iris > sclera > skin)
+  const decalCell = 0.0065;
+  const decalGrid = new Map<number, number>();
+  const decalKey = (x: number, y: number): number => {
+    const ix = Math.floor((x + 1.5) / decalCell);
+    const iy = Math.floor((y + 1.5) / decalCell);
+    return (ix << 16) ^ iy;
+  };
+
+  for (const item of meshParts) {
+    const geo = item.geometry;
     const pos = geo.getAttribute('position');
     if (!pos) continue;
     if (!geo.getAttribute('normal')) {
@@ -730,22 +822,52 @@ function sampleMeshesToCloud(
       cross.crossVectors(ab, ac);
       const area = cross.length() * 0.5;
       if (area < 1e-8) continue;
-      totalArea += area;
+
+      if (item.decalPriority > 0 && az + bz + cz > 0.6) {
+        const pad = decalCell * 0.3;
+        const minX = Math.min(ax, bx, cx) - pad;
+        const maxX = Math.max(ax, bx, cx) + pad;
+        const minY = Math.min(ay, by, cy) - pad;
+        const maxY = Math.max(ay, by, cy) + pad;
+        for (let gx = minX; gx <= maxX; gx += decalCell * 0.5) {
+          for (let gy = minY; gy <= maxY; gy += decalCell * 0.5) {
+            const k = decalKey(gx, gy);
+            const prev = decalGrid.get(k) ?? 0;
+            if (item.decalPriority > prev) decalGrid.set(k, item.decalPriority);
+          }
+        }
+      }
+
+      const nax = norm ? norm.getX(ia) : 0;
+      const nay = norm ? norm.getY(ia) : 0;
+      const naz = norm ? norm.getZ(ia) : 1;
+      const nbx = norm ? norm.getX(ib) : 0;
+      const nby = norm ? norm.getY(ib) : 0;
+      const nbz = norm ? norm.getZ(ib) : 1;
+      const ncx = norm ? norm.getX(ic) : 0;
+      const ncy = norm ? norm.getY(ic) : 0;
+      const ncz = norm ? norm.getZ(ic) : 1;
+
+      // Give front-facing face skin extra micro-stipple density so nose, cheeks & forehead read silky-smooth
+      const avgNz = (naz + nbz + ncz) / 3;
+      const frontFaceBoost =
+        item.part === 0 && avgNz > 0.22 && ay + by + cy > -1.05 ? 1.0 + avgNz * 1.15 : 1.0;
+
+      totalWeight += area * item.densityWeight * frontFaceBoost;
 
       tris.push({
         ax, ay, az,
         bx, by, bz,
         cx, cy, cz,
-        nax: norm ? norm.getX(ia) : 0,
-        nay: norm ? norm.getY(ia) : 0,
-        naz: norm ? norm.getZ(ia) : 1,
-        nbx: norm ? norm.getX(ib) : 0,
-        nby: norm ? norm.getY(ib) : 0,
-        nbz: norm ? norm.getZ(ib) : 1,
-        ncx: norm ? norm.getX(ic) : 0,
-        ncy: norm ? norm.getY(ic) : 0,
-        ncz: norm ? norm.getZ(ic) : 1,
-        cumArea: totalArea,
+        nax, nay, naz,
+        nbx, nby, nbz,
+        ncx, ncy, ncz,
+        part: item.part,
+        luma: item.luma,
+        sizeMul: item.sizeMul,
+        decalPriority: item.decalPriority,
+        lowMist: item.lowMist,
+        cumWeight: totalWeight,
       });
     }
   }
@@ -755,15 +877,20 @@ function sampleMeshesToCloud(
   const randList: number[] = [];
   const ambList: number[] = [];
   const partList: number[] = [];
+  const lumaList: number[] = [];
 
-  if (tris.length > 0 && totalArea > 0) {
-    for (let i = 0; i < targetPoints; i++) {
-      const r = rand() * totalArea;
+  if (tris.length > 0 && totalWeight > 0) {
+    let accepted = 0;
+    let attempts = 0;
+    const maxAttempts = targetPoints * 3;
+    while (accepted < targetPoints && attempts < maxAttempts) {
+      attempts += 1;
+      const r = rand() * totalWeight;
       let lo = 0;
       let hi = tris.length - 1;
       while (lo < hi) {
         const mid = (lo + hi) >>> 1;
-        if (tris[mid].cumArea < r) lo = mid + 1;
+        if (tris[mid].cumWeight < r) lo = mid + 1;
         else hi = mid;
       }
       const t = tris[lo];
@@ -778,6 +905,13 @@ function sampleMeshesToCloud(
       const x = t.ax * w + t.bx * u + t.cx * v;
       const y = t.ay * w + t.by * u + t.cy * v;
       const z = t.az * w + t.bz * u + t.cz * v;
+
+      // Enforce layered front-face decal occlusion (skin < sclera < iris < pupil < lash/catchlight/brow/mouth)
+      if (z > 0.25 && decalGrid.size > 0) {
+        const topPri = decalGrid.get(decalKey(x, y)) ?? 0;
+        if (t.decalPriority < topPri) continue;
+      }
+
       let nx = t.nax * w + t.nbx * u + t.ncx * v;
       let ny = t.nay * w + t.nby * u + t.ncy * v;
       let nz = t.naz * w + t.nbz * u + t.ncz * v;
@@ -786,14 +920,23 @@ function sampleMeshesToCloud(
       ny /= nl;
       nz /= nl;
 
+      let mistAff = t.lowMist ? 0.05 : computeMistAffinity(x, y, z, nx, ny, nz, t.part);
+      // Keep front/mid curly hair clusters crisp enough to read spherical Mii curls while outer halo mists
+      if (t.part === 1 && !t.lowMist && z > -0.08) {
+        mistAff *= 0.52;
+      }
+
       posList.push(x, y, z);
       normList.push(nx, ny, nz);
-      randList.push(rand(), computeMistAffinity(x, y, z, nx, ny, nz, 0), 0.72 + rand() * 0.62);
+      randList.push(rand(), mistAff, (0.72 + rand() * 0.54) * t.sizeMul);
       ambList.push(0);
-      partList.push(0);
+      partList.push(t.part);
+      lumaList.push(t.luma);
+      accepted += 1;
     }
   } else {
-    for (const geo of geometries) {
+    for (const item of meshParts) {
+      const geo = item.geometry;
       const pos = geo.getAttribute('position');
       const norm = geo.getAttribute('normal');
       if (!pos) continue;
@@ -807,17 +950,19 @@ function sampleMeshesToCloud(
         const nz = norm ? norm.getZ(i) : 1;
         posList.push(x, y, z);
         normList.push(nx, ny, nz);
-        randList.push(rand(), computeMistAffinity(x, y, z, nx, ny, nz, 0), 0.72 + rand() * 0.62);
+        randList.push(rand(), computeMistAffinity(x, y, z, nx, ny, nz, item.part), 0.72 + rand() * 0.62);
         ambList.push(0);
-        partList.push(0);
+        partList.push(item.part);
+        lumaList.push(item.luma);
       }
     }
   }
 
   const surfCount = posList.length / 3;
-  const ambientCount = Math.min(2000, Math.floor(surfCount * 0.12));
+  const ambientCount = Math.max(0, DOT_COUNT_MESH - surfCount);
   for (let i = 0; i < ambientCount; i++) {
-    const idx = Math.floor(rand() * surfCount) * 3;
+    const ptIdx = Math.floor(rand() * surfCount);
+    const idx = ptIdx * 3;
     const sx = posList[idx];
     const sy = posList[idx + 1];
     const sz = posList[idx + 2];
@@ -833,32 +978,37 @@ function sampleMeshesToCloud(
     normList.push(nx, ny, nz);
     randList.push(rand(), 0.7 + rand() * 0.3, 0.8 + rand() * 0.9);
     ambList.push(1);
-    partList.push(0);
+    const srcPart = partList[ptIdx];
+    partList.push(srcPart === 2 || srcPart === 4 ? 0 : srcPart);
+    lumaList.push(0.75);
   }
 
   const totalCount = posList.length / 3;
+  const displayLabel = sourceLabel.toLowerCase() === 'mii-head.glb' ? '3D Mii bust' : sourceLabel;
   return {
     positions: new Float32Array(posList),
     normals: new Float32Array(normList),
     randoms: new Float32Array(randList),
     isAmbient: new Float32Array(ambList),
     part: new Float32Array(partList),
-    luma: new Float32Array(totalCount).fill(0.75),
+    luma: new Float32Array(lumaList),
     usePhotoTexture: false,
     isPhotoRelief: false,
     count: totalCount,
-    sourceLabel,
+    sourceLabel: displayLabel,
   };
 }
 
-function collectObjectGeometries(root: THREE.Object3D): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [];
+function collectObjectGeometries(root: THREE.Object3D): CollectedMeshPart[] {
+  const out: CollectedMeshPart[] = [];
   root.updateMatrixWorld(true);
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh && obj.geometry) {
+      const meta = classifyExternalMesh(obj);
+      if (!meta) return;
       const cloned = obj.geometry.clone();
       cloned.applyMatrix4(obj.matrixWorld);
-      out.push(cloned);
+      out.push({ geometry: cloned, ...meta });
     }
   });
   return out;
@@ -895,8 +1045,11 @@ function parseBakedPortraitBin(buffer: ArrayBuffer): HeadPointCloudData | null {
   // 'PTC1' = 2.5D neural depth portrait, 'PTC2' = 360° photo-textured skeletal 3D head
   if (magic !== 0x50544331 && magic !== 0x50544332) return null;
   const isRelief = magic === 0x50544331;
-  const count = view.getUint32(4, true);
-  if (buffer.byteLength < 8 + count * 20) return null;
+  const srcCount = view.getUint32(4, true);
+  if (buffer.byteLength < 8 + srcCount * 20) return null;
+
+  // Evenly thin the baked cloud down to the baked-head dot budget
+  const count = Math.min(srcCount, DOT_COUNT_BAKED);
 
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
@@ -905,8 +1058,11 @@ function parseBakedPortraitBin(buffer: ArrayBuffer): HeadPointCloudData | null {
   const part = new Float32Array(count);
   const luma = new Float32Array(count);
 
-  let off = 8;
-  for (let i = 0; i < count; i++) {
+  let w = 0;
+  for (let s = 0; s < srcCount && w < count; s++) {
+    if (Math.floor(((s + 1) * count) / srcCount) === Math.floor((s * count) / srcCount)) continue;
+    const i = w++;
+    const off = 8 + s * 20;
     const p3 = i * 3;
     positions[p3] = view.getFloat32(off, true);
     positions[p3 + 1] = view.getFloat32(off + 4, true);
@@ -925,8 +1081,6 @@ function parseBakedPortraitBin(buffer: ArrayBuffer): HeadPointCloudData | null {
     const flags = view.getUint8(off + 19);
     part[i] = flags & 1 ? 1 : 0;
     isAmbient[i] = flags & 2 ? 1 : 0;
-
-    off += 20;
   }
 
   return {
@@ -969,7 +1123,10 @@ async function parseModelBuffer(
   if (ext === 'ply') {
     const loader = new PLYLoader();
     const geo = loader.parse(buffer);
-    return sampleMeshesToCloud([geo], label);
+    return sampleMeshesToCloud(
+      [{ geometry: geo, part: 0, luma: 0.75, densityWeight: 1, sizeMul: 1, decalPriority: 0, lowMist: false }],
+      label,
+    );
   }
   return null;
 }

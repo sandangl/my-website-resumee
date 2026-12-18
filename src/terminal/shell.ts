@@ -6,7 +6,7 @@ export interface ShellActions {
   renderNeofetch: () => HTMLElement;
   setTheme: (themeId: string) => TerminalTheme | null;
   getTheme: () => TerminalTheme;
-  setHeadMode: (mode: 'textured' | 'lowpoly' | 'photo') => Promise<boolean>;
+  setHeadMode: (mode: 'mii' | 'textured' | 'lowpoly' | 'photo') => Promise<boolean>;
   setCrt: (mode?: 'on' | 'off') => boolean;
   triggerMist: () => boolean;
   clearTerminal: () => void;
@@ -86,7 +86,7 @@ export class ZshShell {
     }
 
     if (cmd === 'head') {
-      const modes = ['textured', 'lowpoly', 'photo'];
+      const modes = ['mii', 'textured', 'lowpoly', 'photo'];
       const match = modes.find((m) => m.startsWith(arg) && m !== arg);
       return match ? raw + match.slice(arg.length) : '';
     }
@@ -247,7 +247,7 @@ export class ZshShell {
       ['about', 'short bio & 3D head swap instructions'],
       ['contact', 'email & GitHub links'],
       ['theme [name]', `switch terminal + 3D dot color palette (${THEMES.length} themes)`],
-      ['head [mode]', 'switch 3D head mode (`textured` | `lowpoly` | `photo`)'],
+      ['head [mode]', 'switch 3D head mode (`mii` | `textured` | `lowpoly` | `photo`)'],
       ['crt [on|off]', 'toggle subtle CRT scanline & curvature shader'],
       ['mist', 'trigger dissolve-and-recombine wave on the 3D head'],
       ['ls / cd / cat / tree', 'explore the virtual ~/ directory'],
@@ -510,7 +510,7 @@ export class ZshShell {
   }
 
   private renderHead(mode?: string): HTMLElement {
-    if (mode === 'textured' || mode === 'lowpoly' || mode === 'photo') {
+    if (mode === 'mii' || mode === 'textured' || mode === 'lowpoly' || mode === 'photo') {
       const status = el('div', 'out-line tone-blue', `recombining 3D head → ${mode}...`);
       this.actions.setHeadMode(mode).then((ok) => {
         status.textContent = ok
@@ -524,7 +524,8 @@ export class ZshShell {
     const wrap = el('div', 'out-block');
     wrap.append(el('div', 'out-heading', `3D head mode  (active: ${this.actions.getHeadSourceLabel()})`));
     const row = el('div', 'ls-grid');
-    row.append(this.makeCmdLink('head textured', 'textured (360° photo-mapped)', 'tone-accent'));
+    row.append(this.makeCmdLink('head mii', 'mii (3D Mii bust .glb)', 'tone-accent'));
+    row.append(this.makeCmdLink('head textured', 'textured (360° photo-mapped)', 'tone-blue'));
     row.append(this.makeCmdLink('head lowpoly', 'lowpoly (360° faceted)', 'tone-blue'));
     row.append(this.makeCmdLink('head photo', 'photo (2.5D neural depth)', 'tone-muted'));
     wrap.append(row, el('div', 'out-footnote', 'Or drag-and-drop any .glb / .gltf / .obj / .ply onto the terminal.'));

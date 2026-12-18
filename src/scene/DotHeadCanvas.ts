@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import type { TerminalTheme } from '../config/themes';
 import type { HeadPointCloudData } from './headGeometry';
+import type { MediaPointCloudData } from './mediaCloud';
+
+/** Seconds for a hover dust-burst morph (explode -> recombine). */
+const MORPH_SECONDS = 1.05;
 
 const VERTEX_SHADER = /* glsl */ `
   attribute vec3 aNormal;
@@ -8,6 +12,9 @@ const VERTEX_SHADER = /* glsl */ `
   attribute float aIsAmbient;
   attribute float aPart;
   attribute float aLuma;
+  // Hover-morph: previous resting position (resampled to this cloud's count) and per-dot RGB
+  attribute vec3 aFrom;
+  attribute vec3 aColor;
 
   uniform float uTime;
   uniform float uPixelRatio;
@@ -20,6 +27,9 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uIsLight;
   uniform vec3 uHoverPos;
   uniform float uHoverStrength;
+  uniform float uMorph;
+  uniform float uRgb;
+  uniform float uNoBust;
 
   varying float vShade;
   varying float vRim;
@@ -28,6 +38,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vAlpha;
   varying float vPart;
   varying float vLuma;
+  varying vec3 vColor;
 
   // Compact 3D simplex-inspired periodic curl field (zero texture lookups)
   vec3 curlField(vec3 p, float t) {
@@ -45,7 +56,11 @@ const VERTEX_SHADER = /* glsl */ `
     float mistAffinity = aRandom.y;
     float sizeScale = aRandom.z;
 
-    vec3 pos = position;
+    // Hover morph: dots burst out of the previous shape into curl-noise dust and settle into this one
+    float morphE = 1.0 - pow(1.0 - clamp(uMorph, 0.0, 1.0), 3.0);
+    float morphMist = sin(clamp(uMorph, 0.0, 1.0) * 3.14159) * (1.0 - uReducedMotion);
+    vec3 pos = mix(aFrom, position, morphE);
+    pos += curlField(position * 1.3 + aFrom * 0.7 + phase * 6.2831, uTime * 0.9) * morphMist * (0.62 + mistAffinity * 0.5);
     vec3 norm = normalize(aNormal);
 
     // Flatten Z only for 2.5D depth relief (keep full 360° 3D volume on textured skeletal head & low-poly!)
@@ -100,7 +115,7 @@ const VERTEX_SHADER = /* glsl */ `
       pos += (curl * 0.36 + norm * 0.22) * pulseMist * (0.58 + mistAffinity * 0.6);
     }
 
-    float totalMist = clamp(entryMist + localMist * 0.8 + hoverEffect * 0.9 + pulseMist, 0.0, 1.0);
+    float totalMist = clamp(entryMist + localMist * 0.8 + hoverEffect * 0.9 + pulseMist + morphMist, 0.0, 1.0);
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -129,22 +144,46 @@ const VERTEX_SHADER = /* glsl */ `
     vDepth = clamp((-mvPosition.z - 2.4) / 2.2, 0.0, 1.0);
     vPart = aPart;
     vLuma = aLuma;
+    vColor = aColor;
 
     // Base alpha: crisp sculpted dots on front planes, soft vapor fade on mist/back/bust bottom
-    float bustBaseFade = smoothstep(-1.05, -0.74, position.y);
+    float bustBaseFade = mix(smoothstep(-1.05, -0.74, position.y), 1.0, uNoBust);
     float isHair = step(0.5, aPart) * step(aPart, 1.5);
     float isGlasses = step(1.5, aPart) * step(aPart, 2.5);
     float isCollar = step(2.5, aPart) * step(aPart, 3.5);
     float isWireEdge = step(3.5, aPart);
 
     // Sculpted low-poly / external mesh mode (back-face culled except glasses & silhouette rim)
+    float isPupil = isHair * (1.0 - step(0.055, aLuma));
+    float isBrowOrSmile = isHair * step(0.055, aLuma) * (1.0 - step(0.14, aLuma));
+    float isIris = isHair * step(0.30, aLuma) * (1.0 - step(0.55, aLuma));
+    float isScleraOrCatch = isWireEdge * step(0.90, aLuma);
+    float collarTone = clamp((aLuma - 0.16) / 0.48, 0.0, 1.0);
+
     float meshCull = mix(mix(0.06, 1.0, frontCull), 1.0, isGlasses);
-    float meshAlpha = mix(0.22, 0.96, vShade * 0.88 + rim * 0.30) * bustBaseFade * meshCull;
-    meshAlpha *= mix(1.0, 0.74 + rim * 0.32, isHair);
+    float darkSkinAlpha = mix(0.28, 0.96, vShade * 0.88 + rim * 0.30);
+    float lightSkinAlpha = mix(0.18, 0.58, (1.0 - vShade * 0.62) + rim * 0.34);
+    float meshAlpha = mix(darkSkinAlpha, lightSkinAlpha, uIsLight) * bustBaseFade * meshCull;
+
+    // Hair curls + crisp Mii brows / lashes / pupils / irises / smile
+    float hairBaseAlpha = mix(0.76 + rim * 0.24, 0.82, uIsLight);
+    meshAlpha *= mix(1.0, hairBaseAlpha, isHair);
+    // On dark themes, keep pupil an almost-empty dark void so catchlight gleams inside; on light themes, deep ink
+    meshAlpha = mix(meshAlpha, mix(0.12, 0.98, uIsLight) * bustBaseFade * meshCull, isPupil);
+    meshAlpha = mix(meshAlpha, mix(0.94, 0.96, uIsLight) * bustBaseFade * meshCull, isBrowOrSmile);
+    meshAlpha = mix(meshAlpha, mix(0.90, 0.78, uIsLight) * bustBaseFade * meshCull, isIris);
+
     meshAlpha = mix(meshAlpha, 0.96, isGlasses);
-    meshAlpha *= mix(1.0, 0.58, isCollar);
-    // Subtle luminous wireframe-edge dots trace the low-poly face triangles
-    meshAlpha = mix(meshAlpha, clamp(0.45 + vShade * 0.55, 0.0, 0.98) * bustBaseFade * meshCull, isWireEdge);
+
+    // Separate matte-black shirt, charcoal blazer & raised notched lapels cleanly
+    float darkCollarMul = mix(0.46, 0.82, collarTone);
+    float lightCollarMul = mix(1.38, 0.85, collarTone);
+    meshAlpha *= mix(1.0, mix(darkCollarMul, lightCollarMul, uIsLight), isCollar);
+
+    // Wireframe-edge dots (low-poly) + bright Mii eye sclera & catchlights
+    float wireAlpha = clamp(0.45 + vShade * 0.55, 0.0, 0.98) * bustBaseFade * meshCull;
+    float scleraAlpha = mix(0.97, 0.06, uIsLight) * bustBaseFade * meshCull;
+    meshAlpha = mix(meshAlpha, mix(wireAlpha, scleraAlpha, isScleraOrCatch), isWireEdge);
 
     // Photographic luminance mode (2.5D depth relief or 360° photo-textured skeletal head)
     float photoTone = mix(aLuma, 1.0 - aLuma, uIsLight);
@@ -155,6 +194,8 @@ const VERTEX_SHADER = /* glsl */ `
     photoAlpha *= mix(0.84, 1.08, vShade);
 
     float surfaceAlpha = mix(meshAlpha, photoAlpha, uPhotoMode);
+    // True-RGB media (hover models & photos): opacity from lighting only, so dark ink stays visible
+    surfaceAlpha = mix(surfaceAlpha, mix(0.62, 0.98, vShade * 0.7 + rim * 0.3) * mix(mix(0.1, 1.0, frontCull), 1.0, uIsRelief), uRgb);
 
     float ambientAlpha = (0.12 + 0.22 * (1.0 - ambientCycle)) * mix(bustBaseFade, 1.0, uPhotoMode);
     vAlpha = mix(surfaceAlpha, ambientAlpha, aIsAmbient) * (1.0 - entryMist * 0.65) * borderFade;
@@ -184,6 +225,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uColorRim;
   uniform float uIsLight;
   uniform float uPhotoMode;
+  uniform float uRgb;
 
   varying float vShade;
   varying float vRim;
@@ -192,6 +234,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying float vAlpha;
   varying float vPart;
   varying float vLuma;
+  varying vec3 vColor;
 
   void main() {
     vec2 uv = gl_PointCoord - vec2(0.5);
@@ -207,20 +250,52 @@ const FRAGMENT_SHADER = /* glsl */ `
     float isCollar = step(2.5, vPart) * step(vPart, 3.5);
     float isWireEdge = step(3.5, vPart);
 
-    // 1. Sculpted 3D low-poly mesh shading
+    // 1. Sculpted 3D low-poly & multi-material GLB Mii shading
+    float isPupil = isHair * (1.0 - step(0.055, vLuma));
+    float isBrowOrSmile = isHair * step(0.055, vLuma) * (1.0 - step(0.14, vLuma));
+    float isIris = isHair * step(0.30, vLuma) * (1.0 - step(0.55, vLuma));
+    float isScleraOrCatch = isWireEdge * step(0.90, vLuma);
+    float collarTone = clamp((vLuma - 0.16) / 0.48, 0.0, 1.0);
+
     vec3 meshColor = mix(uColorCore * 0.82, uColorHighlight, smoothstep(0.25, 0.92, vShade));
     meshColor = mix(meshColor, uColorRim, vRim * 0.34);
 
-    vec3 hairDark = mix(uColorCore * 0.48, uColorCore * 0.70, uIsLight);
-    vec3 hairTone = mix(hairDark, mix(uColorMist, uColorCore, 0.48), vShade * 0.55 + vRim * 0.45);
+    vec3 hairDark = mix(uColorCore * 0.32, uColorHighlight, uIsLight);
+    vec3 hairLit = mix(mix(uColorMist, uColorCore, 0.52), mix(uColorCore, uColorMist, 0.28), uIsLight);
+    vec3 hairTone = mix(hairDark, hairLit, vShade * 0.58 + vRim * 0.44);
     meshColor = mix(meshColor, hairTone, isHair);
 
-    vec3 glassTone = mix(uColorRim, uColorHighlight, 0.24 + vRim * 0.3);
+    // Rich mid-tone accented iris ring & distinct palette-accented brows / lashes / smile
+    vec3 irisTone = mix(
+      mix(uColorCore * 0.52, uColorRim, 0.58),
+      mix(uColorCore, uColorRim, 0.52),
+      uIsLight
+    );
+    meshColor = mix(meshColor, irisTone, isIris);
+
+    vec3 browSmileDarkTheme = mix(uColorMist * 0.66, uColorRim * 0.78, 0.54);
+    meshColor = mix(meshColor, mix(browSmileDarkTheme, uColorHighlight, uIsLight), isBrowOrSmile);
+    meshColor = mix(meshColor, mix(uColorCore * 0.10, uColorHighlight, uIsLight), isPupil);
+
+    vec3 glassTone = mix(
+      mix(uColorRim, uColorHighlight, 0.28 + vRim * 0.32),
+      mix(uColorHighlight, uColorRim, 0.36),
+      uIsLight
+    );
     meshColor = mix(meshColor, glassTone, isGlasses);
-    meshColor = mix(meshColor, mix(uColorCore * 0.58, uColorMist, 0.25), isCollar);
-    // Low-poly wireframe ridge catchlight
+
+    // Distinct shirt (dark), charcoal blazer (mid), and notched lapels / buttons (accented)
+    vec3 shirtTone = mix(uColorCore * 0.25, uColorHighlight, uIsLight);
+    vec3 blazerTone = mix(mix(uColorCore * 0.54, uColorMist, 0.24), uColorCore, uIsLight);
+    vec3 lapelTone = mix(mix(uColorCore * 0.72, uColorRim, 0.26), mix(uColorCore, uColorMist, 0.35), uIsLight);
+    vec3 clothingTone = mix(shirtTone, blazerTone, smoothstep(0.0, 0.62, collarTone));
+    clothingTone = mix(clothingTone, lapelTone, smoothstep(0.62, 1.0, collarTone));
+    meshColor = mix(meshColor, clothingTone, isCollar);
+
+    // Low-poly wireframe ridge catchlight + bright Mii white sclera & pupil catchlights
     vec3 wireTone = mix(uColorHighlight, uColorRim, 0.28);
-    meshColor = mix(meshColor, wireTone, isWireEdge * 0.65);
+    meshColor = mix(meshColor, wireTone, isWireEdge * (1.0 - isScleraOrCatch) * 0.65);
+    meshColor = mix(meshColor, mix(uColorHighlight, uColorCore, uIsLight), isScleraOrCatch);
 
     // 2. Photographic neural-depth portrait shading mapped onto active terminal palette
     float pTone = mix(vLuma, 1.0 - vLuma, uIsLight);
@@ -231,6 +306,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     photoColor = mix(photoColor, mix(uColorMist, uColorCore, 0.42), isHair * 0.58 * (1.0 - uIsLight));
 
     vec3 litColor = mix(meshColor, photoColor, uPhotoMode);
+    litColor = mix(litColor, vColor * mix(0.74, 1.14, vShade), uRgb);
     vec3 finalColor = mix(litColor, uColorMist, clamp(vMist * 0.85, 0.0, 1.0));
 
     // Gentle atmospheric depth attenuation
@@ -282,6 +358,14 @@ export class DotHeadCanvas {
   private coalesce = 0;
   private pulse = 0;
   private isPhotoRelief = false;
+
+  // Hover-morph state (head <-> neofetch media)
+  private baseCloud: MediaPointCloudData | null = null;
+  private shownCloud: MediaPointCloudData | null = null;
+  private shownFrom: Float32Array | null = null;
+  private morph = 1;
+  private pendingMaterial: (() => void) | null = null;
+  private mediaActive = false;
 
   // Window & pointer presence state
   private pointerinWindow = false;
@@ -343,6 +427,9 @@ export class DotHeadCanvas {
         uIsRelief: { value: cloud.isPhotoRelief ? 1.0 : 0.0 },
         uHoverPos: { value: new THREE.Vector3(0, 0, 10) },
         uHoverStrength: { value: 0 },
+        uMorph: { value: 1 },
+        uRgb: { value: 0 },
+        uNoBust: { value: 0 },
         uColorCore: { value: new THREE.Color(theme.dots.core) },
         uColorHighlight: { value: new THREE.Color(theme.dots.highlight) },
         uColorMist: { value: new THREE.Color(theme.dots.mist) },
@@ -389,10 +476,61 @@ export class DotHeadCanvas {
   }
 
   public setPointCloud(cloud: HeadPointCloudData, withRecombine = true): void {
+    // A real head swap (boot, `head <mode>`, drag-and-drop) becomes the new resting head
+    this.baseCloud = cloud as MediaPointCloudData;
+    this.mediaActive = false;
+    this.pendingMaterial = null;
     this.sourceLabel = cloud.sourceLabel;
-    this.isPhotoRelief = cloud.isPhotoRelief;
-    this.material.uniforms.uPhotoMode.value = cloud.usePhotoTexture ? 1.0 : 0.0;
-    this.material.uniforms.uIsRelief.value = cloud.isPhotoRelief ? 1.0 : 0.0;
+    this.applyCloud(cloud as MediaPointCloudData, false);
+
+    if (withRecombine && !this.reducedMotion) {
+      this.coalesce = 0;
+      this.coalesceStart = performance.now();
+    }
+  }
+
+  /** Hover-in: dust-burst from whatever is shown now and recombine into a neofetch model/photo. */
+  public showMedia(cloud: MediaPointCloudData): void {
+    this.mediaActive = true;
+    this.sourceLabel = cloud.sourceLabel;
+    this.applyCloud(cloud, true);
+  }
+
+  /** Hover-out: dust-burst back into the current head model. */
+  public restoreBase(): void {
+    if (!this.mediaActive || !this.baseCloud) return;
+    this.mediaActive = false;
+    this.sourceLabel = this.baseCloud.sourceLabel;
+    this.applyCloud(this.baseCloud, true);
+  }
+
+  public isShowingMedia(): boolean {
+    return this.mediaActive;
+  }
+
+  private applyCloud(cloud: MediaPointCloudData, animate: boolean): void {
+    const n = cloud.count;
+    const doMorph = animate && !this.reducedMotion && this.shownCloud !== null && this.points !== null;
+
+    let from: Float32Array = cloud.positions;
+    if (doMorph && this.shownCloud) {
+      // Sample where each dot of the outgoing cloud is right now (supports retargeting mid-burst)
+      const prev = this.shownCloud;
+      const prevFrom = this.shownFrom;
+      const e = 1 - Math.pow(1 - Math.min(1, this.morph), 3);
+      const prevCount = prev.count;
+      from = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const j = Math.min(prevCount - 1, Math.floor((i * prevCount) / n)) * 3;
+        const ax = prevFrom ? prevFrom[j] : prev.positions[j];
+        const ay = prevFrom ? prevFrom[j + 1] : prev.positions[j + 1];
+        const az = prevFrom ? prevFrom[j + 2] : prev.positions[j + 2];
+        const k = i * 3;
+        from[k] = ax + (prev.positions[j] - ax) * e;
+        from[k + 1] = ay + (prev.positions[j + 1] - ay) * e;
+        from[k + 2] = az + (prev.positions[j + 2] - az) * e;
+      }
+    }
 
     if (this.points) {
       this.group.remove(this.points);
@@ -401,18 +539,39 @@ export class DotHeadCanvas {
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(cloud.positions, 3));
+    geometry.setAttribute('aFrom', new THREE.BufferAttribute(from, 3));
     geometry.setAttribute('aNormal', new THREE.BufferAttribute(cloud.normals, 3));
     geometry.setAttribute('aRandom', new THREE.BufferAttribute(cloud.randoms, 3));
     geometry.setAttribute('aIsAmbient', new THREE.BufferAttribute(cloud.isAmbient, 1));
     geometry.setAttribute('aPart', new THREE.BufferAttribute(cloud.part, 1));
     geometry.setAttribute('aLuma', new THREE.BufferAttribute(cloud.luma, 1));
+    geometry.setAttribute(
+      'aColor',
+      new THREE.BufferAttribute(cloud.colors ?? new Float32Array(n * 3), 3),
+    );
 
     this.points = new THREE.Points(geometry, this.material);
+    this.points.frustumCulled = false;
     this.group.add(this.points);
+    this.shownCloud = cloud;
+    this.shownFrom = from;
 
-    if (withRecombine && !this.reducedMotion) {
-      this.coalesce = 0;
-      this.coalesceStart = performance.now();
+    const applyMaterial = (): void => {
+      this.isPhotoRelief = cloud.isPhotoRelief;
+      this.material.uniforms.uPhotoMode.value = cloud.usePhotoTexture ? 1.0 : 0.0;
+      this.material.uniforms.uIsRelief.value = cloud.isPhotoRelief ? 1.0 : 0.0;
+      this.material.uniforms.uRgb.value = cloud.useRgbColor ? 1.0 : 0.0;
+      this.material.uniforms.uNoBust.value = cloud.disableBustFade ? 1.0 : 0.0;
+    };
+
+    if (doMorph) {
+      this.morph = 0;
+      this.coalesce = 1;
+      this.pendingMaterial = applyMaterial;
+    } else {
+      this.morph = 1;
+      this.pendingMaterial = null;
+      applyMaterial();
     }
   }
 
@@ -563,6 +722,14 @@ export class DotHeadCanvas {
     this.material.uniforms.uTime.value = elapsed;
     this.material.uniforms.uCoalesce.value = this.coalesce;
     this.material.uniforms.uPulse.value = this.pulse;
+    if (this.morph < 1) {
+      this.morph = Math.min(1, this.morph + dt / MORPH_SECONDS);
+      if (this.pendingMaterial && this.morph >= 0.34) {
+        this.pendingMaterial();
+        this.pendingMaterial = null;
+      }
+    }
+    this.material.uniforms.uMorph.value = this.morph;
     this.material.uniforms.uHoverPos.value.copy(this.hoverLocal);
     this.material.uniforms.uHoverStrength.value = this.hoverStrength;
 

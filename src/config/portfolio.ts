@@ -42,8 +42,10 @@ export interface PortfolioConfig {
   host: string;
   fullName: string;
   shell: string;
-  /** Default built-in head mode: 'textured' (360° photo-mapped 3D head), 'lowpoly', or 'photo' (2.5D depth). */
-  defaultHead: 'textured' | 'lowpoly' | 'photo';
+  /** Default built-in head mode: 'mii' (3D Mii bust GLB), 'textured' (360° photo-mapped 3D head), 'lowpoly', or 'photo' (2.5D depth). */
+  defaultHead: 'mii' | 'textured' | 'lowpoly' | 'photo';
+  /** Path under `public/` for the 3D Mii mascot bust (.glb/.gltf/.obj/.ply). */
+  miiModelPath?: string;
   /** Path under `public/` for the 360° photo-textured 3D head (.bin/.glb/.gltf/.obj/.ply). */
   texturedModelPath?: string;
   /** Path under `public/` for the 2.5D neural depth portrait fallback. */
@@ -70,7 +72,8 @@ export let PORTFOLIO: PortfolioConfig = {
   host: 'dev',
   fullName: '',
   shell: 'zsh',
-  defaultHead: 'lowpoly',
+  defaultHead: 'mii',
+  miiModelPath: './models/mii-head.glb',
   neofetchSpecs: [],
   about: [],
   experience: [],
