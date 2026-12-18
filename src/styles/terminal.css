@@ -931,3 +931,45 @@ html.crt-active[data-theme]:not([data-theme='paper']) .terminal {
     opacity: 0.9;
   }
 }
+
+/* ==========================================================
+   Neofetch hover previews (public/assets/neofetch-models.json)
+   Row/token hover bursts the dot head into the bound model/photo.
+   ========================================================== */
+.neo-row.has-media .neo-key,
+.neo-row.has-media .neo-val {
+  transition: color 160ms ease;
+}
+
+.neo-row.has-media:hover .neo-val,
+.neo-row.has-media:focus-within .neo-val {
+  color: var(--accent);
+}
+
+.neo-row.has-media:hover .neo-key,
+.neo-row.has-media:focus-within .neo-key {
+  color: var(--fg);
+}
+
+.neo-val[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Stack sub-voices: tokens stay quiet at rest, the hovered one is the single accent */
+.spec-token {
+  line-height: inherit;
+}
+
+.neo-row.has-media:hover .spec-token:not(:hover):not(:focus-visible) {
+  color: var(--fg);
+}
+
+.spec-token:hover,
+.spec-token:focus-visible {
+  color: var(--accent);
+}
+
+.dothead-meta {
+  min-height: 1.5em;
+}

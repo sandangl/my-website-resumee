@@ -18,6 +18,18 @@ import {
 } from './scene/headGeometry';
 import { buildLowPolyHeadCloud } from './scene/lowPolyHead';
 import { ZshShell } from './terminal/shell';
+import {
+  findSpecMediaConfig,
+  hasPlayableSrc,
+  loadNeofetchModels,
+  tokenizeSpecValue,
+} from './config/neofetchModels';
+import {
+  isSupportedDropFile,
+  loadMediaFromDroppedFile,
+  warmNeofetchMediaCache,
+} from './scene/mediaCloud';
+import { NeofetchHover, type HoverTarget } from './terminal/neofetchHover';
 
 const historyEl = document.getElementById('terminal-history') as HTMLElement;
 const promptRowEl = document.getElementById('prompt-row') as HTMLElement;
@@ -41,6 +53,51 @@ let activeMetaLabel: HTMLElement | null = null;
 let historyCursor = -1;
 let draftInput = '';
 let typingTimer = 0;
+
+/** Only the live (latest) neofetch drives the head; older scrollback snapshots stay inert. */
+let activeNeofetchRoot: HTMLElement | null = null;
+
+const hover = new NeofetchHover(
+  () => activeDotHead,
+  (text) => {
+    if (!activeMetaLabel) return;
+    activeMetaLabel.textContent =
+      text ??
+      (currentCloud
+        ? `${currentCloud.sourceLabel} · ${currentCloud.count.toLocaleString('en-US')} dots`
+        : 'loading 3D point cloud...');
+  },
+);
+
+/** Hover (mouse/pen) and keyboard focus on `el` preview `target`; leaving falls back to `parent`. */
+function bindHoverTarget(
+  el: HTMLElement,
+  root: HTMLElement,
+  target: HoverTarget,
+  parent: HoverTarget | null,
+): void {
+  const isLive = (): boolean => root === activeNeofetchRoot;
+  el.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch' || !isLive()) return;
+    hover.request(target);
+  });
+  el.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch' || !isLive()) return;
+    hover.request(parent);
+  });
+  el.addEventListener('focusin', (e) => {
+    if (!isLive()) return;
+    if (parent) e.stopPropagation();
+    hover.request(target);
+  });
+  el.addEventListener('focusout', (e) => {
+    if (!isLive()) return;
+    if (parent) e.stopPropagation();
+    const next = e.relatedTarget as Node | null;
+    if (next && el.contains(next)) return;
+    hover.request(parent);
+  });
+}
 
 function createPromptNode(cwd: string): DocumentFragment {
   const frag = document.createDocumentFragment();
@@ -147,6 +204,7 @@ function buildNeofetchElement(): HTMLElement {
   const root = document.createElement('section');
   root.className = 'neofetch';
   root.setAttribute('aria-label', 'Neofetch portfolio overview');
+  activeNeofetchRoot = root;
 
   // Left: 3D dot-rendered head canvas
   const visual = document.createElement('div');
@@ -216,7 +274,36 @@ function buildNeofetchElement(): HTMLElement {
               ? 'tone-muted'
               : '';
 
-    if (spec.command) {
+    // Hover model/photo binding (public/assets/neofetch-models.json), independent of portfolio.json
+    const mediaCfg = findSpecMediaConfig(spec.key);
+    const rowTarget: HoverTarget = { id: spec.key, entry: mediaCfg };
+    row.dataset.mediaId = spec.key;
+    if (hasPlayableSrc(mediaCfg)) row.classList.add('has-media');
+    bindHoverTarget(row, root, rowTarget, null);
+
+    if (spec.command && mediaCfg?.tokens) {
+      // Sub-voices (e.g. each technology in `Stack`) are individual hover targets
+      val.setAttribute('role', 'group');
+      for (const seg of tokenizeSpecValue(spec.value, mediaCfg.tokens)) {
+        if (seg.isSeparator || !seg.tokenKey) {
+          val.append(seg.text);
+          continue;
+        }
+        const tokenTarget: HoverTarget = {
+          id: `${spec.key}::${seg.tokenKey}`,
+          entry: seg.entry ?? null,
+        };
+        const tok = document.createElement('button');
+        tok.type = 'button';
+        tok.className = `spec-link spec-token ${toneClass}`.trim();
+        tok.textContent = seg.text;
+        tok.dataset.mediaId = tokenTarget.id;
+        tok.title = `Run \`${spec.command}\``;
+        tok.addEventListener('click', () => runCommandAnimated(spec.command!));
+        bindHoverTarget(tok, root, tokenTarget, rowTarget);
+        val.append(tok);
+      }
+    } else if (spec.command) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `spec-link ${toneClass}`.trim();
@@ -235,6 +322,10 @@ function buildNeofetchElement(): HTMLElement {
     } else {
       if (toneClass) val.classList.add(toneClass);
       val.textContent = spec.value;
+      if (hasPlayableSrc(mediaCfg)) {
+        // Plain rows need a focus stop so keyboard users can trigger the preview too
+        val.tabIndex = 0;
+      }
     }
 
     row.append(key, val);
@@ -296,6 +387,13 @@ function createShell(): ZshShell {
     setTheme: (id) => setTheme(id),
     getTheme: () => activeTheme,
     setHeadMode: async (mode) => {
+      if (mode === 'mii') {
+        const miiPath = PORTFOLIO.miiModelPath ?? './models/mii-head.glb';
+        const loaded = await loadModelFromUrl(miiPath);
+        if (!loaded) return false;
+        mountInitialCloud(loaded);
+        return true;
+      }
       if (mode === 'textured' && PORTFOLIO.texturedModelPath) {
         const loaded = await loadModelFromUrl(PORTFOLIO.texturedModelPath);
         if (!loaded) return false;
@@ -546,8 +644,24 @@ window.addEventListener('drop', async (e) => {
   const file = e.dataTransfer?.files?.[0];
   if (!file) return;
 
+  // Dropped onto a neofetch row or Stack token: live-preview it there for this session
+  const dropTarget = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-media-id]');
+  if (dropTarget?.dataset.mediaId && isSupportedDropFile(file)) {
+    try {
+      hover.setOverride(dropTarget.dataset.mediaId, await loadMediaFromDroppedFile(file));
+    } catch (err) {
+      const notice = document.createElement('div');
+      notice.className = 'out-line tone-red';
+      notice.textContent = err instanceof Error ? err.message : 'Failed to read dropped file.';
+      historyEl.append(notice);
+    }
+    return;
+  }
+
   try {
-    const cloud = await loadModelFromFile(file);
+    const cloud = file.type.startsWith('image/')
+      ? await loadMediaFromDroppedFile(file)
+      : await loadModelFromFile(file);
     currentCloud = cloud;
     if (activeDotHead) {
       activeDotHead.setPointCloud(cloud, true);
@@ -581,7 +695,7 @@ function mountInitialCloud(cloud: HeadPointCloudData): void {
 /* ---------- Boot Session ---------- */
 async function boot(): Promise<void> {
   try {
-    await Promise.all([loadThemes(), loadPortfolio()]);
+    await Promise.all([loadThemes(), loadPortfolio(), loadNeofetchModels()]);
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Failed to load configuration assets.';
     const notice = document.createElement('div');
@@ -605,8 +719,13 @@ async function boot(): Promise<void> {
   renderQuickChips();
   executeCommand('neofetch', { scroll: false });
 
-  // Boot default head mode ('textured' 360° photo-mapped head, 'lowpoly', or 'photo')
-  if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
+  // Boot default head mode ('mii' 3D Mii bust GLB, 'textured' 360° photo-mapped head, 'lowpoly', or 'photo')
+  const defaultMiiPath = PORTFOLIO.miiModelPath ?? './models/mii-head.glb';
+  if (PORTFOLIO.defaultHead === 'mii') {
+    loadModelFromUrl(defaultMiiPath).then((customCloud) => {
+      mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
+    });
+  } else if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
     loadModelFromUrl(PORTFOLIO.texturedModelPath).then((customCloud) => {
       mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
     });
@@ -615,10 +734,13 @@ async function boot(): Promise<void> {
       mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
     });
   } else {
-    mountInitialCloud(buildLowPolyHeadCloud());
+    loadModelFromUrl(defaultMiiPath).then((customCloud) => {
+      mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
+    });
   }
 
   // Keep keyboard ready on desktop without triggering mobile virtual keyboard on load
+  warmNeofetchMediaCache();
   if (window.matchMedia('(pointer: fine)').matches) {
     cmdInput.focus({ preventScroll: true });
     promptRowEl.classList.add('is-focused');

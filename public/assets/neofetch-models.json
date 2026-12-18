@@ -1,0 +1,166 @@
+{
+  "defaults": {
+    "hoverDelayMs": 90,
+    "leaveDelayMs": 65,
+    "colorMode": "palette",
+    "targetPoints": 20500
+  },
+  "specs": {
+    "Role": {
+      "src": "./assets/neofetch/role-shield.glb",
+      "type": "model",
+      "label": "role · devops & appsec shield",
+      "colorMode": "palette",
+      "scale": 0.96,
+      "rotation": [0, 0, 0]
+    },
+    "Location": {
+      "src": "./assets/neofetch/location-potenza.svg",
+      "type": "photo",
+      "label": "location · potenza, it (2.5D photo)",
+      "colorMode": "rgb",
+      "scale": 0.92,
+      "photo": {
+        "depth": 0.26,
+        "bgMask": "alpha",
+        "bgThreshold": 0.1,
+        "invertLuma": false
+      }
+    },
+    "Focus": {
+      "src": "./assets/neofetch/focus-prism.glb",
+      "type": "model",
+      "label": "focus · 3D graphics & gen-ai prism",
+      "colorMode": "palette",
+      "scale": 0.95
+    },
+    "Experience": {
+      "src": "./assets/neofetch/experience-rack.glb",
+      "type": "model",
+      "label": "experience · svelto! srl cluster",
+      "colorMode": "rgb",
+      "scale": 0.94
+    },
+    "Education": {
+      "src": "./assets/neofetch/education-cap.glb",
+      "type": "model",
+      "label": "education · unibas 110L mortarboard",
+      "colorMode": "rgb",
+      "scale": 0.96
+    },
+    "Stack": {
+      "src": "./assets/neofetch/stack-layers.glb",
+      "type": "model",
+      "label": "stack · 3-tier system architecture",
+      "colorMode": "palette",
+      "scale": 0.95,
+      "tokens": {
+        "Java": {
+          "src": "./assets/neofetch/stack-java.svg",
+          "type": "photo",
+          "label": "stack · java",
+          "colorMode": "rgb",
+          "scale": 0.88,
+          "photo": {
+            "depth": 0.2,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        },
+        "Quarkus": {
+          "src": "./assets/neofetch/stack-quarkus.svg",
+          "type": "photo",
+          "label": "stack · quarkus",
+          "colorMode": "rgb",
+          "scale": 0.86,
+          "photo": {
+            "depth": 0.2,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        },
+        "Angular": {
+          "src": "./assets/neofetch/stack-angular.svg",
+          "type": "photo",
+          "label": "stack · angular",
+          "colorMode": "rgb",
+          "scale": 0.88,
+          "photo": {
+            "depth": 0.22,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        },
+        "Nx": {
+          "src": "./assets/neofetch/stack-nx.svg",
+          "type": "photo",
+          "label": "stack · nx monorepo",
+          "colorMode": "rgb",
+          "scale": 0.88,
+          "photo": {
+            "depth": 0.18,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        },
+        "C++": {
+          "src": "./assets/neofetch/stack-cpp.svg",
+          "type": "photo",
+          "label": "stack · iso c++",
+          "colorMode": "rgb",
+          "scale": 0.88,
+          "photo": {
+            "depth": 0.22,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        },
+        "Docker": {
+          "src": "./assets/neofetch/stack-docker.svg",
+          "type": "photo",
+          "label": "stack · docker",
+          "colorMode": "rgb",
+          "scale": 0.9,
+          "photo": {
+            "depth": 0.2,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        },
+        "Linux": {
+          "src": "./assets/neofetch/stack-linux.svg",
+          "type": "photo",
+          "label": "stack · gnu/linux",
+          "colorMode": "rgb",
+          "scale": 0.9,
+          "photo": {
+            "depth": 0.24,
+            "bgMask": "alpha",
+            "bgThreshold": 0.12
+          }
+        }
+      }
+    },
+    "Projects": {
+      "src": "./assets/neofetch/projects-raytracer.glb",
+      "type": "model",
+      "label": "projects · c++ monte carlo ray tracer",
+      "colorMode": "rgb",
+      "scale": 0.96
+    },
+    "Status": {
+      "src": "./assets/neofetch/status-padlock.glb",
+      "type": "model",
+      "label": "status · security & infrastructure",
+      "colorMode": "rgb",
+      "scale": 0.92
+    },
+    "Contact": {
+      "src": "./assets/neofetch/contact-envelope.glb",
+      "type": "model",
+      "label": "contact · direct channel",
+      "colorMode": "palette",
+      "scale": 0.94
+    }
+  }
+}

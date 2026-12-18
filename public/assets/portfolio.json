@@ -3,7 +3,8 @@
   "host": "dev",
   "fullName": "Emanuele Pio Santangelo",
   "shell": "zsh 5.9 (interactive)",
-  "defaultHead": "textured",
+  "defaultHead": "mii",
+  "miiModelPath": "./models/mii-head.glb",
   "texturedModelPath": "./models/textured-head.bin",
   "modelPath": "./models/portrait.bin",
   "neofetchSpecs": [

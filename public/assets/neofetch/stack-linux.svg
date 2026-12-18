@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Tux coat -->
+  <ellipse cx="256" cy="302" rx="122" ry="144" fill="#232731"/>
+  <circle cx="256" cy="148" r="78" fill="#232731"/>
+  <!-- Flippers -->
+  <ellipse cx="128" cy="296" rx="32" ry="86" transform="rotate(18 128 296)" fill="#2d323f"/>
+  <ellipse cx="384" cy="296" rx="32" ry="86" transform="rotate(-18 384 296)" fill="#2d323f"/>
+  <!-- White belly -->
+  <ellipse cx="256" cy="316" rx="82" ry="108" fill="#f5f2eb"/>
+  <!-- Eyes -->
+  <ellipse cx="232" cy="136" rx="18" ry="24" fill="#ffffff"/>
+  <ellipse cx="280" cy="136" rx="18" ry="24" fill="#ffffff"/>
+  <circle cx="236" cy="140" r="9" fill="#111318"/>
+  <circle cx="276" cy="140" r="9" fill="#111318"/>
+  <!-- Amber beak & webbed feet -->
+  <polygon points="256,154 218,176 256,198 294,176" fill="#f2a93b"/>
+  <ellipse cx="192" cy="442" rx="52" ry="24" transform="rotate(-10 192 442)" fill="#f2a93b"/>
+  <ellipse cx="320" cy="442" rx="52" ry="24" transform="rotate(10 320 442)" fill="#f2a93b"/>
+</svg>
