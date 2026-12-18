@@ -286,11 +286,19 @@ export class DotHeadCanvas {
   private pulse = 0;
   private isPhotoRelief = false;
 
+  // Window focus state
+  private windowFocused = true;
+  private pointerinWindow = true;
+  private nextIdlePulseAt = 8;
+
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
   private onPointerMoveBound: (e: PointerEvent) => void;
   private onPointerLeaveBound: () => void;
-  private onClickBound: () => void;
+  private onPointerLeaveWindow: () => void;
+  private onClickBound: () => void; 
+  private onFocus: () => void; 
+  private onBlur: () => void;
 
   public sourceLabel = '';
 
@@ -364,9 +372,24 @@ export class DotHeadCanvas {
     this.onPointerLeaveBound = () => {
       this.targetHoverStrength = 0;
     };
+    this.onPointerLeaveWindow = () => {
+      this.pointerinWindow = false;
+    };
     this.onClickBound = () => this.triggerPulse();
+    this.onFocus = () => { 
+      this.windowFocused = true;
+    }
+    this.onBlur = () => { 
+      this.windowFocused = false;
+      this.pointerinWindow = false;
+    }
 
     window.addEventListener('pointermove', this.onPointerMoveBound, { passive: true });
+    document.documentElement.addEventListener('pointerleave', this.onPointerLeaveWindow, { passive: true });
+    window.addEventListener('focus', this.onFocus, { passive: true });
+    window.addEventListener('blur', this.onBlur, { passive: true });
+
+
     this.container.addEventListener('pointerleave', this.onPointerLeaveBound);
     this.container.addEventListener('click', this.onClickBound);
 
@@ -431,6 +454,7 @@ export class DotHeadCanvas {
 
   private handlePointerMove(e: PointerEvent): void {
     // 1. Viewport-wide gaze tracking relative to the head canvas center
+    this.pointerinWindow = true;
     const rect = this.container.getBoundingClientRect();
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.48;
@@ -492,10 +516,19 @@ export class DotHeadCanvas {
     // Time-based dissolve-and-recombine pulse decay (~1.4s)
     if (this.pulse > 0) {
       this.pulse = Math.max(0, this.pulse - dt * 0.72);
+    } 
+    
+    if (!this.pointerinWindow) {
+      if (elapsed >= this.nextIdlePulseAt && this.pulse === 0) {
+        this.triggerPulse()
+        this.nextIdlePulseAt = elapsed + 12 + Math.random() * 14;
+      } 
+    } else {
+      this.nextIdlePulseAt = Math.max(this.nextIdlePulseAt, elapsed + 4);
     }
 
     // Frame-rate independent spring-damped head gaze tracking
-    const gazeEase = 1 - Math.exp(-(this.z ? 2.8 : 5.2) * dt);
+    const gazeEase = 1 - Math.exp(-(this.reducedMotion ? 2.8 : 5.2) * dt);
     const swayMul = this.isPhotoRelief ? 0.45 : 1.0;
     const idleSwayX = this.reducedMotion ? 0 : Math.sin(elapsed * 0.55) * 0.035 * swayMul;
     const idleSwayY = this.reducedMotion ? 0 : Math.cos(elapsed * 0.42) * 0.022 * swayMul;
@@ -511,7 +544,7 @@ export class DotHeadCanvas {
     this.group.rotation.x = this.currentPitch - breath * 0.018;
     this.group.position.x = this.currentShiftX;
     this.group.position.y = this.currentShiftY + breath * 0.012;
-    this.group.rotation.z = (Math.sin(elapsed * 0.37) * 0.012 + Math.cos(elapsed * 0.61) * 0.006);
+    this.group.rotation.z = (Math.sin(elapsed * 0.37) * 0.012 + Math.cos(elapsed * 0.61) * 0.006);  
 
     // Smooth hover ripple blend
     const hoverEase = 1 - Math.exp(-7.0 * dt);
@@ -532,6 +565,9 @@ export class DotHeadCanvas {
     this.resizeObserver.disconnect();
     this.intersectionObserver.disconnect();
     window.removeEventListener('pointermove', this.onPointerMoveBound);
+    window.removeEventListener('focus', this.onFocus);
+    window.removeEventListener('blur', this.onBlur);
+    document.documentElement.removeEventListener('pointerleave', this.onPointerLeaveWindow);
     this.container.removeEventListener('pointerleave', this.onPointerLeaveBound);
     this.container.removeEventListener('click', this.onClickBound);
 
