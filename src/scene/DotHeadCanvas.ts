@@ -76,9 +76,6 @@ const VERTEX_SHADER = /* glsl */ `
     float chestMask = smoothstep(0.05, -0.75, position.y);
     pos += (norm * 0.018 + vec3(0.0, 0.014, 0.0)) * breath * chestMask * motionMul;
 
-    //pos.y += sin(uTime * 0.8 + phase * 6.28) * 0.006 * motionMul;
-
-      
     // 3. Cursor hover ripple / parting into swirling mist
     float hoverEffect = 0.0;
     if (uHoverStrength > 0.001 && motionMul > 0.5) {
@@ -286,18 +283,18 @@ export class DotHeadCanvas {
   private pulse = 0;
   private isPhotoRelief = false;
 
-  // Window focus state
-  private windowFocused = true;
-  private pointerinWindow = true;
+  // Window & pointer presence state
+  private pointerinWindow = false;
   private nextIdlePulseAt = 8;
+  private nextWanderAt = 15;
+  private streakWanderCount = 0;
 
   private resizeObserver: ResizeObserver;
   private intersectionObserver: IntersectionObserver;
   private onPointerMoveBound: (e: PointerEvent) => void;
   private onPointerLeaveBound: () => void;
   private onPointerLeaveWindow: () => void;
-  private onClickBound: () => void; 
-  private onFocus: () => void; 
+  private onClickBound: () => void;
   private onBlur: () => void;
 
   public sourceLabel = '';
@@ -376,19 +373,14 @@ export class DotHeadCanvas {
       this.pointerinWindow = false;
     };
     this.onClickBound = () => this.triggerPulse();
-    this.onFocus = () => { 
-      this.windowFocused = true;
-    }
-    this.onBlur = () => { 
-      this.windowFocused = false;
+    this.onBlur = () => {
       this.pointerinWindow = false;
-    }
+      this.setGazeFromNormalized(0, 0);
+    };
 
     window.addEventListener('pointermove', this.onPointerMoveBound, { passive: true });
     document.documentElement.addEventListener('pointerleave', this.onPointerLeaveWindow, { passive: true });
-    window.addEventListener('focus', this.onFocus, { passive: true });
     window.addEventListener('blur', this.onBlur, { passive: true });
-
 
     this.container.addEventListener('pointerleave', this.onPointerLeaveBound);
     this.container.addEventListener('click', this.onClickBound);
@@ -452,16 +444,7 @@ export class DotHeadCanvas {
     this.material.uniforms.uStageScale.value = THREE.MathUtils.clamp(height / 420, 0.68, 1.04);
   }
 
-  private handlePointerMove(e: PointerEvent): void {
-    // 1. Viewport-wide gaze tracking relative to the head canvas center
-    this.pointerinWindow = true;
-    const rect = this.container.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.48;
-
-    const nx = THREE.MathUtils.clamp((e.clientX - cx) / Math.max(window.innerWidth * 0.45, 240), -1, 1);
-    const ny = THREE.MathUtils.clamp((e.clientY - cy) / Math.max(window.innerHeight * 0.45, 220), -1, 1);
-
+  private setGazeFromNormalized(nx:number, ny:number): void {
     // Subtle, lifelike neck/head turn angles:
     // For a 3/4-posed neural depth relief, keep right-turn tight so the far cheek never foreshortens/folds,
     // and pair with a gentle 3D parallax drift so cursor tracking still feels unmistakably alive.
@@ -476,6 +459,19 @@ export class DotHeadCanvas {
       this.targetShiftX = 0;
       this.targetShiftY = 0;
     }
+  }
+
+  private handlePointerMove(e: PointerEvent): void {
+    // 1. Viewport-wide gaze tracking relative to the head canvas center
+    this.pointerinWindow = true;
+    const rect = this.container.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.48;
+
+    const nx = THREE.MathUtils.clamp((e.clientX - cx) / Math.max(window.innerWidth * 0.45, 240), -1, 1);
+    const ny = THREE.MathUtils.clamp((e.clientY - cy) / Math.max(window.innerHeight * 0.45, 220), -1, 1);
+
+    this.setGazeFromNormalized(nx, ny);
 
     // 2. Local cursor ripple when pointer is directly over the head canvas
     const inside =
@@ -507,6 +503,7 @@ export class DotHeadCanvas {
     const dt = Math.min(0.1, Math.max(0.001, (now - this.lastFrameTime) * 0.001));
     this.lastFrameTime = now;
     const elapsed = (now - this.startTime) * 0.001;
+    
 
     // Time-based load coalescence over ~1.3s (frame-rate independent)
     if (this.coalesce < 1) {
@@ -518,22 +515,35 @@ export class DotHeadCanvas {
       this.pulse = Math.max(0, this.pulse - dt * 0.72);
     } 
     
-    if (!this.pointerinWindow) {
+    if (!this.pointerinWindow && !this.reducedMotion) {
       if (elapsed >= this.nextIdlePulseAt && this.pulse === 0) {
         this.triggerPulse()
         this.nextIdlePulseAt = elapsed + 12 + Math.random() * 14;
       } 
+      if (elapsed >= this.nextWanderAt) {
+        this.setGazeFromNormalized(this.randomSign() * Math.random() * 0.65, this.randomSign() * Math.random() * 0.45);
+        if(this.streakWanderCount < 4) {
+          this.nextWanderAt = elapsed + 2 + Math.random() * 1.5;
+          this.streakWanderCount += 1;
+        } else {
+          this.setGazeFromNormalized(0,0);
+          this.nextWanderAt = elapsed + 13 + Math.random() * 20;
+          this.streakWanderCount = 0;
+        }
+      }
     } else {
-      this.nextIdlePulseAt = Math.max(this.nextIdlePulseAt, elapsed + 4);
+      this.nextIdlePulseAt = Math.max(this.nextIdlePulseAt, elapsed + 4); 
+      this.nextWanderAt = Math.max(this.nextWanderAt, elapsed + 4); 
     }
 
     // Frame-rate independent spring-damped head gaze tracking
-    const gazeEase = 1 - Math.exp(-(this.reducedMotion ? 2.8 : 5.2) * dt);
+    const speed = this.calculateSpeedGaze();
+    const gazeEase = 1 - Math.exp(-speed * dt);
     const swayMul = this.isPhotoRelief ? 0.45 : 1.0;
     const idleSwayX = this.reducedMotion ? 0 : Math.sin(elapsed * 0.55) * 0.035 * swayMul;
     const idleSwayY = this.reducedMotion ? 0 : Math.cos(elapsed * 0.42) * 0.022 * swayMul;
 
-    const breath = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.4), 1.6)
+    const breath = this.reducedMotion? 0 : Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.4), 1.6);
 
     this.currentYaw += (this.targetYaw + idleSwayX - this.currentYaw) * gazeEase;
     this.currentPitch += (this.targetPitch + idleSwayY - this.currentPitch) * gazeEase;
@@ -544,7 +554,7 @@ export class DotHeadCanvas {
     this.group.rotation.x = this.currentPitch - breath * 0.018;
     this.group.position.x = this.currentShiftX;
     this.group.position.y = this.currentShiftY + breath * 0.012;
-    this.group.rotation.z = (Math.sin(elapsed * 0.37) * 0.012 + Math.cos(elapsed * 0.61) * 0.006);  
+    this.group.rotation.z = this.reducedMotion ? 0 : (Math.sin(elapsed * 0.37) * 0.012 + Math.cos(elapsed * 0.61) * 0.006);  
 
     // Smooth hover ripple blend
     const hoverEase = 1 - Math.exp(-7.0 * dt);
@@ -559,13 +569,23 @@ export class DotHeadCanvas {
     this.renderer.render(this.scene, this.camera);
   };
 
+  private randomSign(): number {
+    const n = Math.random();
+    if(n > 0.5) return 1.0;
+    return -1.0;
+  }
+
+  private calculateSpeedGaze(): number {
+    if (this.reducedMotion) return 2.8;
+    if (!this.pointerinWindow) return 1.6;
+    return 5.2
+  }    
   public dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
     this.resizeObserver.disconnect();
     this.intersectionObserver.disconnect();
     window.removeEventListener('pointermove', this.onPointerMoveBound);
-    window.removeEventListener('focus', this.onFocus);
     window.removeEventListener('blur', this.onBlur);
     document.documentElement.removeEventListener('pointerleave', this.onPointerLeaveWindow);
     this.container.removeEventListener('pointerleave', this.onPointerLeaveBound);
