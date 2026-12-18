@@ -71,8 +71,14 @@ const VERTEX_SHADER = /* glsl */ `
     pos += (curl * 0.12 + norm * 0.04) * localMist;
 
     // Subtle organic breathing on bust base & crown
-    pos.y += sin(uTime * 0.9 + phase * 6.28) * 0.006 * motionMul;
+    float raw = 0.5 + 0.5 * sin(uTime * 1.4);
+    float breath = smoothstep(0.0, 1.0, raw);
+    float chestMask = smoothstep(0.05, -0.75, position.y);
+    pos += (norm * 0.018 + vec3(0.0, 0.014, 0.0)) * breath * chestMask * motionMul;
 
+    //pos.y += sin(uTime * 0.8 + phase * 6.28) * 0.006 * motionMul;
+
+      
     // 3. Cursor hover ripple / parting into swirling mist
     float hoverEffect = 0.0;
     if (uHoverStrength > 0.001 && motionMul > 0.5) {
@@ -489,10 +495,12 @@ export class DotHeadCanvas {
     }
 
     // Frame-rate independent spring-damped head gaze tracking
-    const gazeEase = 1 - Math.exp(-(this.reducedMotion ? 2.8 : 5.2) * dt);
+    const gazeEase = 1 - Math.exp(-(this.z ? 2.8 : 5.2) * dt);
     const swayMul = this.isPhotoRelief ? 0.45 : 1.0;
     const idleSwayX = this.reducedMotion ? 0 : Math.sin(elapsed * 0.55) * 0.035 * swayMul;
     const idleSwayY = this.reducedMotion ? 0 : Math.cos(elapsed * 0.42) * 0.022 * swayMul;
+
+    const breath = Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.4), 1.6)
 
     this.currentYaw += (this.targetYaw + idleSwayX - this.currentYaw) * gazeEase;
     this.currentPitch += (this.targetPitch + idleSwayY - this.currentPitch) * gazeEase;
@@ -500,9 +508,10 @@ export class DotHeadCanvas {
     this.currentShiftY += (this.targetShiftY - this.currentShiftY) * gazeEase;
 
     this.group.rotation.y = this.currentYaw;
-    this.group.rotation.x = this.currentPitch;
+    this.group.rotation.x = this.currentPitch - breath * 0.018;
     this.group.position.x = this.currentShiftX;
-    this.group.position.y = this.currentShiftY;
+    this.group.position.y = this.currentShiftY + breath * 0.012;
+    this.group.rotation.z = (Math.sin(elapsed * 0.37) * 0.012 + Math.cos(elapsed * 0.61) * 0.006);
 
     // Smooth hover ripple blend
     const hoverEase = 1 - Math.exp(-7.0 * dt);
