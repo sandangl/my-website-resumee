@@ -264,7 +264,7 @@ function buildExperienceRack() {
 
 /* ---------------- 4. Education: 3D Academic Mortarboard Cap ---------------- */
 function buildEducationCap() {
-  const capRot = [0.62, 0.56, -0.06];
+  const capRot = [0.54, 0.56, -0.06];
   const board = transformed(new THREE.BoxGeometry(1.48, 0.075, 1.48), {
     pos: [0, 0.30, 0],
     rot: capRot,
@@ -277,13 +277,13 @@ function buildEducationCap() {
     pos: [0, 0.36, 0],
     rot: capRot,
   });
-  // Build tassel cord in cap-local space so it stays anchored on the top board after tilting
+  // Drape tassel along the front-right edge (+Z in local space) so the pendant is clearly visible in front
   const cordLocal = transformed(new THREE.CylinderGeometry(0.025, 0.025, 0.74, 10), {
-    pos: [0.37, 0.36, 0.0],
-    rot: [0, 0, Math.PI / 2],
+    pos: [0.0, 0.36, 0.37],
+    rot: [Math.PI / 2, 0, 0],
   });
   const cordDropLocal = transformed(new THREE.CylinderGeometry(0.028, 0.06, 0.58, 12), {
-    pos: [0.74, 0.07, 0.0],
+    pos: [0.0, 0.07, 0.74],
     rot: [0, 0, 0],
   });
   const tasselTilted = transformed(mergeGeometries([cordLocal, cordDropLocal]), {

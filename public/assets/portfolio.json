@@ -126,15 +126,16 @@
       "slug": "netflix-prize",
       "name": "netflix_prize",
       "year": "2025",
-      "tagline": "LLM-driven geometric image restoration & reconstruction (co-authored)",
-      "stack": ["Python", "Big Data", "Spark", "Machine Learning", "Recommendation Algorithm"],
-      "summary": "",
+      "tagline": "Apache Spark ALS movie recommendation system on the Netflix Prize dataset",
+      "stack": ["Python", "PySpark", "Parquet", "Pandas", "NumPy", "Matplotlib", "Git LFS"],
+      "summary": "Big Data 2024/2025 project implementing a distributed collaborative-filtering recommendation system with Alternating Least Squares (ALS) in PySpark over the Netflix Prize dataset.",
       "highlights": [
-        "",
-        "",
-        ""
+        "Distributed Alternating Least Squares (ALS) model trained with and without bias terms",
+        "Parquet-based data loading and preprocessing pipeline backed by Git LFS for large datasets",
+        "BellKor-style evaluation plots and visualization built with Matplotlib",
+        "Tuned Spark memory configuration to run cleanly on Google Colab constraints"
       ],
-      "url": "netflix_prize"
+      "url": "https://github.com/sandangl/netflix_prize"
     }
   ],
   "skills": {
