@@ -75,10 +75,12 @@ const CRT_FRAGMENT_SHADER = /* glsl */ `
     float topSheen = smoothstep(0.32, 0.0, length((vUv - vec2(0.5, 0.97)) * vec2(0.85, 2.8)))
                    * mix(0.03, 0.0, uIsLight);
 
-    // Compose dark darkening layers (bezel mask + scanlines + corner vignette)
-    vec3 darkInk = mix(vec3(0.02, 0.025, 0.035), uBg * 0.35, uIsLight);
-    float darkAlpha = clamp(scanAlpha + vignette, 0.0, 0.60);
-    darkAlpha = max(darkAlpha, tubeMask * mix(0.88, 0.24, uIsLight));
+    // Compose dark darkening layers (scanlines + corner vignette follow theme; CRT bezel border is always black)
+    vec3 subtleDarkInk = mix(vec3(0.02, 0.025, 0.035), uBg * 0.35, uIsLight);
+    float subtleDarkAlpha = clamp(scanAlpha + vignette, 0.0, 0.60);
+    float bezelAlpha = tubeMask * 0.96;
+    float darkAlpha = max(subtleDarkAlpha, bezelAlpha);
+    vec3 darkInk = mix(subtleDarkInk, vec3(0.0), smoothstep(0.0, 0.35, tubeMask));
 
     // Compose luminous additive-like phosphor beam & subtle glass sheen
     vec3 beamColor = mix(uAccent, vec3(0.94, 0.96, 1.0), 0.38);

@@ -297,7 +297,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     );
     meshColor = mix(meshColor, irisTone, isIris);
 
-    vec3 browSmileDarkTheme = mix(uColorMist * 0.66, uColorRim * 0.78, 0.54);
+    vec3 browSmileDarkTheme = mix(uColorCore * 0.16, uColorRim * 0.22, 0.28);
     meshColor = mix(meshColor, mix(browSmileDarkTheme, uColorHighlight, uIsLight), isBrowOrSmile);
     meshColor = mix(meshColor, mix(uColorCore * 0.10, uColorHighlight, uIsLight), isPupil);
 
