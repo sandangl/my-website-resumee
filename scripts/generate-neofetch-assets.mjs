@@ -199,7 +199,7 @@ function buildRoleShield() {
 
   writeGlb(
     [
-      { name: 'shield_body', geometry: body, color: '#5c7ea8' },
+      { name: 'shield_body', geometry: body, color: '#a6c1e0' },
       { name: 'prompt_glyph', geometry: promptGlyph, color: '#000000' },
     ],
     'role-shield.glb',
@@ -300,42 +300,59 @@ function buildEducationCap() {
   );
 }
 
-/* ---------------- 5. Stack (Left Row Field): 3D Floating Architecture Layers ---------------- */
-function buildStackLayers() {
-  const layers = [0.54, 0.0, -0.54].map((y, idx) =>
-    transformed(new THREE.BoxGeometry(1.24 - idx * 0.06, 0.13, 1.24 - idx * 0.06), {
-      pos: [0, y, 0],
-      rot: [0.26, 0.78, 0],
+/* ---------------- 5. Stack (Left Row Field): 3D Silver Wrench ---------------- */
+function buildStackWrench() {
+  const rot = [0.08, -0.18, -0.78];
+
+  // Continuous combination wrench profile: open C-jaw (top) + tapered shaft + ring box-end (bottom)
+  const s = new THREE.Shape();
+  // Start at inner bottom of top jaw notch (left cheek inner corner)
+  s.moveTo(-0.12, 0.56);
+  s.lineTo(-0.15, 0.80);
+  // Left jaw outer arc
+  s.absarc(0, 0.68, 0.29, Math.PI * 0.68, Math.PI * 1.24, false);
+  // Smooth neck taper into handle shaft (left side)
+  s.lineTo(-0.105, 0.34);
+  s.lineTo(-0.105, -0.46);
+  // Bottom box-end ring outer circle
+  s.absarc(0, -0.68, 0.24, Math.PI * 0.64, Math.PI * 2.36, false);
+  // Handle shaft (right side)
+  s.lineTo(0.105, 0.34);
+  // Right jaw outer arc
+  s.absarc(0, 0.68, 0.29, -Math.PI * 0.24, Math.PI * 0.32, false);
+  // Right jaw inner notch back to start
+  s.lineTo(0.12, 0.56);
+  s.quadraticCurveTo(0, 0.49, -0.12, 0.56);
+
+  // Circular hole inside the bottom box-end
+  const ringHole = new THREE.Path();
+  ringHole.absarc(0, -0.68, 0.125, 0, Math.PI * 2, true);
+  s.holes.push(ringHole);
+
+  const body = transformed(
+    new THREE.ExtrudeGeometry(s, {
+      depth: 0.10,
+      bevelEnabled: true,
+      bevelThickness: 0.032,
+      bevelSize: 0.022,
+      bevelSegments: 3,
+      curveSegments: 24,
     }),
+    { pos: [0, 0, -0.05], rot },
   );
 
-  const bus = [];
-  for (const [px, pz] of [
-    [-0.42, -0.42],
-    [0.42, -0.42],
-    [-0.42, 0.42],
-    [0.42, 0.42],
-  ]) {
-    bus.push(
-      transformed(new THREE.CylinderGeometry(0.036, 0.036, 1.12, 12), {
-        pos: [px * 0.85, 0, pz * 0.85],
-        rot: [0.26, 0.78, 0],
-      }),
-    );
-  }
-  const core = transformed(new THREE.OctahedronGeometry(0.22, 0), {
-    pos: [0, 0.0, 0],
-    rot: [0.26, 0.78, 0],
+  // Subtle recessed metallic panel along the shaft for crisp silver shading contrast
+  const grip = transformed(new THREE.BoxGeometry(0.085, 0.62, 0.145), {
+    pos: [0, -0.06, 0.0],
+    rot,
   });
 
   writeGlb(
     [
-      { name: 'top_layer', geometry: layers[0], color: '#f0ece1' },
-      { name: 'mid_layer', geometry: layers[1], color: '#7fb4ca' },
-      { name: 'base_layer', geometry: layers[2], color: '#526075' },
-      { name: 'bus_pillars', geometry: mergeGeometries([...bus, core]), color: '#dca561' },
+      { name: 'wrench_silver', geometry: body, color: '#d4dce6', roughness: 0.22, metalness: 0.85 },
+      { name: 'wrench_inlay', geometry: grip, color: '#9aa6b5', roughness: 0.34, metalness: 0.72 },
     ],
-    'stack-layers.glb',
+    'stack-wrench.glb',
   );
 }
 
@@ -559,31 +576,45 @@ function buildLucania() {
   );
 }
 
-/* ---------------- 8. Contact: 3D Sculpted Mail Envelope & Signal ---------------- */
-function buildContactEnvelope() {
-  const base = transformed(new THREE.BoxGeometry(1.42, 0.92, 0.22), {
-    pos: [0, -0.06, 0],
-    rot: [0.12, -0.24, 0.04],
+/* ---------------- 8. Contact: Modern 3D "@" Symbol ---------------- */
+function buildContactAt() {
+  const rot = [0.08, -0.22, 0];
+
+  // Inner `a` bowl
+  const innerRing = transformed(new THREE.TorusGeometry(0.32, 0.095, 22, 52), {
+    pos: [-0.03, -0.02, 0],
   });
-  const flapL = transformed(new THREE.BoxGeometry(0.86, 0.07, 0.25), {
-    pos: [-0.32, 0.14, 0.05],
-    rot: [0.12, -0.24, -0.56],
+
+  // Outer sweeping spiral arc wrapping over top, left, and under the bowl
+  const outerArc = transformed(new THREE.TorusGeometry(0.70, 0.092, 22, 72, Math.PI * 1.72), {
+    pos: [0, 0, 0],
+    rot: [0, 0, -Math.PI * 0.06],
   });
-  const flapR = transformed(new THREE.BoxGeometry(0.86, 0.07, 0.25), {
-    pos: [0.32, 0.14, -0.05],
-    rot: [0.12, -0.24, 0.62],
+
+  // Right vertical stem tying the outer arc down alongside the inner bowl
+  const stemCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.29, 0.28, 0),
+    new THREE.Vector3(0.29, -0.14, 0),
+    new THREE.Vector3(0.34, -0.32, 0),
+    new THREE.Vector3(0.51, -0.36, 0),
+    new THREE.Vector3(0.66, -0.20, 0),
+    new THREE.Vector3(0.69, -0.02, 0),
+  ]);
+  const stem = transformed(new THREE.TubeGeometry(stemCurve, 32, 0.09, 18, false));
+
+  // Smooth rounded end-cap for the bottom tail of the outer arc
+  const tailAngle = -Math.PI * 0.06 + Math.PI * 1.72;
+  const tailCap = transformed(new THREE.SphereGeometry(0.092, 18, 16), {
+    pos: [Math.cos(tailAngle) * 0.70, Math.sin(tailAngle) * 0.70, 0],
   });
-  const seal = transformed(new THREE.OctahedronGeometry(0.16, 1), {
-    pos: [0.02, -0.06, 0.16],
-  });
+
+  const atMesh = transformed(mergeGeometries([innerRing, outerArc, stem, tailCap]), { rot });
 
   writeGlb(
     [
-      { name: 'env_card', geometry: base, color: '#7ea2be' },
-      { name: 'env_folds', geometry: mergeGeometries([flapL, flapR]), color: '#f0ebe1' },
-      { name: 'env_seal', geometry: seal, color: '#dca561' },
+      { name: 'at_symbol', geometry: atMesh, color: '#7fb4ca', roughness: 0.28, metalness: 0.25 },
     ],
-    'contact-envelope.glb',
+    'contact-at.glb',
   );
 }
 
@@ -673,11 +704,11 @@ buildRoleShield();
 buildFocusPrism();
 buildExperienceRack();
 buildEducationCap();
-buildStackLayers();
+buildStackWrench();
 buildProjectsGithub();
 buildStatusTie();
 buildLucania();
-buildContactEnvelope();
+buildContactAt();
 
 for (const [name, content] of Object.entries(SVGS)) {
   fs.writeFileSync(path.join(OUT_DIR, name), content, 'utf8');

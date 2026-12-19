@@ -46,11 +46,11 @@
       "scale": 0.96
     },
     "Stack": {
-      "src": "./assets/neofetch/stack-layers.glb",
+      "src": "./assets/neofetch/stack-wrench.glb",
       "type": "model",
-      "label": "stack · 3-tier system architecture",
-      "colorMode": "palette",
-      "scale": 0.95,
+      "label": "stack · engineering toolkit",
+      "colorMode": "rgb",
+      "scale": 0.96,
       "tokens": {
         "Java": {
           "src": "./assets/neofetch/stack-java.svg",
@@ -153,7 +153,7 @@
       "scale": 0.96
     },
     "Contact": {
-      "src": "./assets/neofetch/contact-envelope.glb",
+      "src": "./assets/neofetch/contact-at.glb",
       "type": "model",
       "label": "contact · direct channel",
       "colorMode": "palette",
