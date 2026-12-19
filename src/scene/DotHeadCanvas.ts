@@ -27,6 +27,9 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uIsLight;
   uniform vec3 uHoverPos;
   uniform float uHoverStrength;
+  uniform float uDepthPass;
+  uniform float uDepthBias;
+  uniform float uOccluderScale;
   uniform float uMorph;
   uniform float uRgb;
   uniform float uNoBust;
@@ -215,6 +218,22 @@ const VERTEX_SHADER = /* glsl */ `
     float perspectiveScale = 3.85 / max(-mvPosition.z, 1.0);
 
     gl_PointSize = clamp(baseSize * mistExpand * ambientSize * perspectiveScale * uPixelRatio, 1.0, 11.0);
+
+    // Depth-only occluder pass: fat opaque discs pushed slightly away from the camera fill the gaps
+    // between dots so anything behind the visible surface (back of head, skin under hair, neck behind
+    // the jaw...) fails the depth test in the main pass instead of showing through.
+    if (uDepthPass > 0.5) {
+      float solid = step(0.04, ndv)
+        * (1.0 - aIsAmbient)
+        * (1.0 - isGlasses)
+        * (1.0 - step(0.35, totalMist))
+        * step(0.18, vAlpha);
+      vec4 occ = mvPosition;
+      occ.z -= uDepthBias;
+      gl_Position = projectionMatrix * occ;
+      gl_PointSize = clamp(baseSize * perspectiveScale * uPixelRatio * uOccluderScale, 2.0, 30.0);
+      if (solid < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    }
   }
 `;
 
@@ -226,6 +245,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uIsLight;
   uniform float uPhotoMode;
   uniform float uRgb;
+  uniform float uDepthPass;
 
   varying float vShade;
   varying float vRim;
@@ -240,6 +260,10 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec2 uv = gl_PointCoord - vec2(0.5);
     float dist = length(uv);
     if (dist > 0.5) discard;
+    if (uDepthPass > 0.5) {
+      gl_FragColor = vec4(0.0);
+      return;
+    }
 
     // Crisp dot edge when assembled; softer hazy vapor disc when in mist state
     float edgeSoftness = mix(0.16, 0.44, vMist);
@@ -325,7 +349,9 @@ export class DotHeadCanvas {
   private camera: THREE.PerspectiveCamera;
   private group: THREE.Group;
   private points: THREE.Points | null = null;
+  private occluder: THREE.Points | null = null;
   private material: THREE.ShaderMaterial;
+  private depthMaterial: THREE.ShaderMaterial;
 
   private rafId = 0;
   private disposed = false;
@@ -410,32 +436,50 @@ export class DotHeadCanvas {
     this.group = new THREE.Group();
     this.scene.add(this.group);
 
+    const uniforms = {
+      uDepthPass: { value: 0 },
+      uDepthBias: { value: 0.05 },
+      uOccluderScale: { value: 2.6 },
+      uTime: { value: 0 },
+      uPixelRatio: { value: this.renderer.getPixelRatio() },
+      uStageScale: { value: 1.0 },
+      uCoalesce: { value: this.coalesce },
+      uPulse: { value: 0 },
+      uReducedMotion: { value: this.reducedMotion ? 1 : 0 },
+      uPhotoMode: { value: cloud.usePhotoTexture ? 1.0 : 0.0 },
+      uIsRelief: { value: cloud.isPhotoRelief ? 1.0 : 0.0 },
+      uHoverPos: { value: new THREE.Vector3(0, 0, 10) },
+      uHoverStrength: { value: 0 },
+      uMorph: { value: 1 },
+      uRgb: { value: 0 },
+      uNoBust: { value: 0 },
+      uColorCore: { value: new THREE.Color(theme.dots.core) },
+      uColorHighlight: { value: new THREE.Color(theme.dots.highlight) },
+      uColorMist: { value: new THREE.Color(theme.dots.mist) },
+      uColorRim: { value: new THREE.Color(theme.dots.rim) },
+      uIsLight: { value: theme.dots.isLight ? 1.0 : 0.0 },
+    };
+
     this.material = new THREE.ShaderMaterial({
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       transparent: true,
+      depthTest: true,
       depthWrite: false,
       blending: THREE.NormalBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uPixelRatio: { value: this.renderer.getPixelRatio() },
-        uStageScale: { value: 1.0 },
-        uCoalesce: { value: this.coalesce },
-        uPulse: { value: 0 },
-        uReducedMotion: { value: this.reducedMotion ? 1 : 0 },
-        uPhotoMode: { value: cloud.usePhotoTexture ? 1.0 : 0.0 },
-        uIsRelief: { value: cloud.isPhotoRelief ? 1.0 : 0.0 },
-        uHoverPos: { value: new THREE.Vector3(0, 0, 10) },
-        uHoverStrength: { value: 0 },
-        uMorph: { value: 1 },
-        uRgb: { value: 0 },
-        uNoBust: { value: 0 },
-        uColorCore: { value: new THREE.Color(theme.dots.core) },
-        uColorHighlight: { value: new THREE.Color(theme.dots.highlight) },
-        uColorMist: { value: new THREE.Color(theme.dots.mist) },
-        uColorRim: { value: new THREE.Color(theme.dots.rim) },
-        uIsLight: { value: theme.dots.isLight ? 1.0 : 0.0 },
-      },
+      uniforms,
+    });
+
+    // Depth-only occluder: same dots, fatter and nudged away from the camera, so the main pass
+    // can't show anything that sits behind the visible surface of the head/bust.
+    this.depthMaterial = new THREE.ShaderMaterial({
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER,
+      transparent: false,
+      colorWrite: false,
+      depthTest: true,
+      depthWrite: true,
+      uniforms: { ...uniforms, uDepthPass: { value: 1 } },
     });
 
     this.setPointCloud(cloud, false);
@@ -536,6 +580,7 @@ export class DotHeadCanvas {
       this.group.remove(this.points);
       this.points.geometry.dispose();
     }
+    if (this.occluder) this.group.remove(this.occluder);
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(cloud.positions, 3));
@@ -552,7 +597,11 @@ export class DotHeadCanvas {
 
     this.points = new THREE.Points(geometry, this.material);
     this.points.frustumCulled = false;
-    this.group.add(this.points);
+    this.points.renderOrder = 1;
+    this.occluder = new THREE.Points(geometry, this.depthMaterial);
+    this.occluder.frustumCulled = false;
+    this.occluder.renderOrder = 0;
+    this.group.add(this.occluder, this.points);
     this.shownCloud = cloud;
     this.shownFrom = from;
 
@@ -762,6 +811,7 @@ export class DotHeadCanvas {
       this.points.geometry.dispose();
     }
     this.material.dispose();
+    this.depthMaterial.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
