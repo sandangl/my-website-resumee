@@ -259,7 +259,17 @@ function buildNeofetchElement(): HTMLElement {
 
     const key = document.createElement('div');
     key.className = 'neo-key';
-    key.textContent = spec.key;
+    if (spec.key.toLowerCase() === 'stack' && spec.command) {
+      const keyBtn = document.createElement('button');
+      keyBtn.type = 'button';
+      keyBtn.className = 'neo-key-btn';
+      keyBtn.textContent = spec.key;
+      keyBtn.title = `Run \`${spec.command}\``;
+      keyBtn.addEventListener('click', () => runCommandAnimated(spec.command!));
+      key.append(keyBtn);
+    } else {
+      key.textContent = spec.key;
+    }
 
     const val = document.createElement('div');
     val.className = 'neo-val';
@@ -394,16 +404,16 @@ function createShell(): ZshShell {
         mountInitialCloud(loaded);
         return true;
       }
-      if (mode === 'textured' && PORTFOLIO.texturedModelPath) {
-        const loaded = await loadModelFromUrl(PORTFOLIO.texturedModelPath);
-        if (!loaded) return false;
-        mountInitialCloud(loaded);
-        return true;
-      }
-      if (mode === 'lowpoly') {
-        mountInitialCloud(buildLowPolyHeadCloud());
-        return true;
-      }
+      // if (mode === 'textured' && PORTFOLIO.texturedModelPath) {
+      //   const loaded = await loadModelFromUrl(PORTFOLIO.texturedModelPath);
+      //   if (!loaded) return false;
+      //   mountInitialCloud(loaded);
+      //   return true;
+      // }
+      // if (mode === 'lowpoly') {
+      //   mountInitialCloud(buildLowPolyHeadCloud());
+      //   return true;
+      // }
       if (mode === 'photo' && PORTFOLIO.modelPath) {
         const loaded = await loadModelFromUrl(PORTFOLIO.modelPath);
         if (!loaded) return false;
@@ -725,10 +735,10 @@ async function boot(): Promise<void> {
     loadModelFromUrl(defaultMiiPath).then((customCloud) => {
       mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
     });
-  } else if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
-    loadModelFromUrl(PORTFOLIO.texturedModelPath).then((customCloud) => {
-      mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
-    });
+  // } else if (PORTFOLIO.defaultHead === 'textured' && PORTFOLIO.texturedModelPath) {
+  //   loadModelFromUrl(PORTFOLIO.texturedModelPath).then((customCloud) => {
+  //     mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());
+  //   });
   } else if (PORTFOLIO.defaultHead === 'photo' && PORTFOLIO.modelPath) {
     loadModelFromUrl(PORTFOLIO.modelPath).then((customCloud) => {
       mountInitialCloud(customCloud ?? buildLowPolyHeadCloud());

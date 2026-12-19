@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
+import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -206,20 +207,64 @@ function buildRoleShield() {
   );
 }
 
-/* ---------------- 2. Focus: 3D Graphics / AI Gyroscopic Prism ---------------- */
-function buildFocusPrism() {
-  const core = transformed(new THREE.OctahedronGeometry(0.54, 0), { rot: [0.2, 0.45, 0.1] });
-  const inner = transformed(new THREE.IcosahedronGeometry(0.26, 1));
-  const ring1 = transformed(new THREE.TorusGeometry(0.82, 0.036, 14, 56), { rot: [0.48, 0.22, 0] });
-  const ring2 = transformed(new THREE.TorusGeometry(0.92, 0.028, 14, 56), { rot: [-0.52, -0.35, 0.6] });
+/* ---------------- 2. Focus: 3D Magnifying Glass ---------------- */
+function buildFocusMagnifier() {
+  const rot = [0.06, -0.18, 0.0];
+
+  // Glass rim positioned upper-left
+  const rim = transformed(new THREE.TorusGeometry(0.48, 0.068, 20, 56), {
+    pos: [-0.14, 0.22, 0.0],
+    rot,
+  });
+
+  // Slightly translucent-looking pale glass disc inside the rim
+  const lens = transformed(new THREE.CylinderGeometry(0.44, 0.44, 0.045, 48), {
+    pos: [-0.14, 0.22, 0.0],
+    rot: [Math.PI / 2, 0, 0],
+  });
+  const lensTilted = transformed(lens, { rot });
+
+  // Subtle glare streak across the lens
+  const glare = transformed(new THREE.BoxGeometry(0.32, 0.055, 0.065), {
+    pos: [-0.26, 0.36, 0.02],
+    rot: [0, 0, 0.72],
+  });
+  const glareTilted = transformed(glare, { rot });
+
+  // Collar + angled ergonomic handle pointing lower-right
+  const collar = transformed(new THREE.CylinderGeometry(0.088, 0.095, 0.16, 20), {
+    pos: [0.24, -0.16, 0.0],
+    rot: [0, 0, Math.PI * 0.25],
+  });
+  const handle = transformed(new THREE.CylinderGeometry(0.082, 0.102, 0.78, 22), {
+    pos: [0.54, -0.46, 0.0],
+    rot: [0, 0, Math.PI * 0.25],
+  });
+  const endCap = transformed(new THREE.SphereGeometry(0.102, 18, 16), {
+    pos: [0.81, -0.73, 0.0],
+  });
 
   writeGlb(
     [
-      { name: 'prism_core', geometry: core, color: '#8ab8d0' },
-      { name: 'ai_nucleus', geometry: inner, color: '#f5efe6' },
-      { name: 'gyro_rings', geometry: mergeGeometries([ring1, ring2]), color: '#dca561' },
+      { name: 'magnifier_rim', geometry: rim, color: '#cfd8e3', roughness: 0.24, metalness: 0.8 },
+      { name: 'magnifier_lens', geometry: lensTilted, color: '#8ac4e0', roughness: 0.14, metalness: 0.1 },
+      { name: 'magnifier_glare', geometry: glareTilted, color: '#f4f8fc', roughness: 0.15, metalness: 0.05 },
+      {
+        name: 'magnifier_collar',
+        geometry: transformed(collar, { rot }),
+        color: '#dca561',
+        roughness: 0.28,
+        metalness: 0.65,
+      },
+      {
+        name: 'magnifier_handle',
+        geometry: transformed(mergeGeometries([handle, endCap]), { rot }),
+        color: '#2f3542',
+        roughness: 0.55,
+        metalness: 0.15,
+      },
     ],
-    'focus-prism.glb',
+    'focus-magnifier.glb',
   );
 }
 
@@ -618,90 +663,413 @@ function buildContactAt() {
   );
 }
 
-/* ---------------- 9. Authored Multi-Tone SVGs (7 Stack Sub-Voices) ---------------- */
-const SVGS = {
-  'stack-java.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <path d="M226 70 C190 116 268 146 220 198 C258 164 294 128 258 84 Z" fill="#f0944d"/>
-  <path d="M294 92 C264 132 326 158 286 204 C320 176 346 140 318 102 Z" fill="#e06c4f"/>
-  <path d="M132 232 L352 232 L332 368 C326 404 294 426 242 426 C190 426 158 404 152 368 Z" fill="#5382a1"/>
-  <path d="M150 248 L228 248 L216 408 C184 402 164 384 160 356 Z" fill="#7eb0d2"/>
-  <path d="M350 254 C404 254 416 296 392 328 C374 352 346 354 334 352 L338 322 C356 324 374 316 376 296 C378 278 364 276 346 276 Z" fill="#5382a1"/>
-  <ellipse cx="244" cy="448" rx="156" ry="24" fill="#e6dfd3"/>
-</svg>`,
+/* ---------------- 9. 3D Stack Logos (Java, Quarkus, Angular, Nx, C++, Docker, Linux Tux Bust) ---------------- */
+function makeRoundedRectShape(w, h, r) {
+  const s = new THREE.Shape();
+  const hw = w / 2;
+  const hh = h / 2;
+  s.moveTo(-hw + r, -hh);
+  s.lineTo(hw - r, -hh);
+  s.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  s.lineTo(hw, hh - r);
+  s.quadraticCurveTo(hw, hh, hw - r, hh);
+  s.lineTo(-hw + r, hh);
+  s.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  s.lineTo(-hw, -hh + r);
+  s.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  return s;
+}
 
-  'stack-quarkus.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect x="76" y="76" width="360" height="360" rx="68" fill="#4695eb"/>
-  <polygon points="256,118 378,188 378,324 256,394 134,324 134,188" fill="#1e2838"/>
-  <polygon points="256,144 352,200 256,256 160,200" fill="#ff004a"/>
-  <polygon points="160,200 256,256 256,366 160,310" fill="#4695eb"/>
-  <polygon points="352,200 352,310 256,366 256,256" fill="#e8f1f8"/>
-</svg>`,
+function buildStackJava() {
+  const rot = [0.1, -0.2, 0];
 
-  'stack-angular.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <polygon points="256,52 444,118 414,368 256,460 98,368 68,118" fill="#dd0031"/>
-  <polygon points="256,52 444,118 414,368 256,460" fill="#c3002f"/>
-  <path d="M256 112 L138 374 L184 374 L208 314 L304 314 L328 374 L374 374 Z M256 186 L288 274 L224 274 Z" fill="#f7f5f0"/>
-</svg>`,
+  // Ceramic coffee cup body + bottom taper
+  const cup = transformed(new THREE.CylinderGeometry(0.46, 0.36, 0.72, 36), {
+    pos: [-0.04, -0.14, 0],
+  });
+  const coffee = transformed(new THREE.CylinderGeometry(0.41, 0.41, 0.04, 32), {
+    pos: [-0.04, 0.21, 0],
+  });
+  const handle = transformed(new THREE.TorusGeometry(0.22, 0.06, 16, 32, Math.PI * 1.15), {
+    pos: [0.38, -0.12, 0],
+    rot: [0, 0, -Math.PI * 0.58],
+  });
+  const saucer = transformed(new THREE.CylinderGeometry(0.70, 0.54, 0.09, 40), {
+    pos: [0, -0.56, 0],
+  });
 
-  'stack-nx.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect x="64" y="88" width="384" height="336" rx="56" fill="#1e293b"/>
-  <path d="M116 356 L116 156 L168 156 L248 286 L248 156 L294 156 L294 356 L244 356 L162 224 L162 356 Z" fill="#38bdf8"/>
-  <path d="M316 206 L354 206 L380 250 L406 206 L440 206 L398 278 L442 356 L404 356 L378 308 L350 356 L314 356 L358 278 Z" fill="#e2e8f0"/>
-</svg>`,
+  // Two signature curling orange Java steam wisps rising above the cup
+  const steam1 = transformed(
+    new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.14, 0.30, 0.04),
+        new THREE.Vector3(-0.24, 0.48, 0.04),
+        new THREE.Vector3(-0.08, 0.66, 0.02),
+        new THREE.Vector3(-0.18, 0.84, 0.0),
+      ]),
+      24,
+      0.048,
+      12,
+      false,
+    ),
+  );
+  const steam2 = transformed(
+    new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.10, 0.30, -0.02),
+        new THREE.Vector3(0.02, 0.46, 0.0),
+        new THREE.Vector3(0.18, 0.64, 0.0),
+        new THREE.Vector3(0.08, 0.80, -0.02),
+      ]),
+      24,
+      0.044,
+      12,
+      false,
+    ),
+  );
 
-  'stack-cpp.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <polygon points="256,48 438,152 438,360 256,464 74,360 74,152" fill="#00599c"/>
-  <polygon points="256,48 438,152 438,360 256,256" fill="#659ad2"/>
-  <polygon points="438,360 256,464 74,360 256,256" fill="#004482"/>
-  <path d="M226 164 C172 164 132 204 132 256 C132 308 172 348 226 348 C258 348 284 334 302 310 L268 286 C256 300 242 308 226 308 C194 308 174 286 174 256 C174 226 194 204 226 204 C242 204 256 212 268 226 L302 202 C284 178 258 164 226 164 Z" fill="#ffffff"/>
-  <g fill="#ffffff">
-    <rect x="316" y="244" width="52" height="20" rx="3"/>
-    <rect x="332" y="228" width="20" height="52" rx="3"/>
-    <rect x="378" y="244" width="52" height="20" rx="3"/>
-    <rect x="394" y="228" width="20" height="52" rx="3"/>
-  </g>
-</svg>`,
+  writeGlb(
+    [
+      { name: 'java_cup', geometry: transformed(mergeGeometries([cup, handle]), { rot }), color: '#5382a1', roughness: 0.36, metalness: 0.1 },
+      { name: 'java_saucer', geometry: transformed(saucer, { rot }), color: '#e6dfd3', roughness: 0.38, metalness: 0.05 },
+      { name: 'java_coffee', geometry: transformed(coffee, { rot }), color: '#3b2416', roughness: 0.3, metalness: 0.05 },
+      { name: 'java_steam', geometry: transformed(mergeGeometries([steam1, steam2]), { rot }), color: '#f07c3e', roughness: 0.42, metalness: 0.04 },
+    ],
+    'stack-java.glb',
+  );
+}
 
-  'stack-docker.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g fill="#38bdf8">
-    <rect x="132" y="206" width="46" height="42" rx="5"/>
-    <rect x="184" y="206" width="46" height="42" rx="5"/>
-    <rect x="236" y="206" width="46" height="42" rx="5"/>
-    <rect x="288" y="206" width="46" height="42" rx="5"/>
-    <rect x="184" y="158" width="46" height="42" rx="5"/>
-    <rect x="236" y="158" width="46" height="42" rx="5"/>
-    <rect x="288" y="158" width="46" height="42" rx="5"/>
-    <rect x="236" y="110" width="46" height="42" rx="5"/>
-  </g>
-  <path d="M72 262 L374 262 C384 236 404 220 426 218 C436 238 434 262 420 278 C444 282 462 276 476 266 C468 302 442 318 408 318 C382 384 312 420 214 420 C124 420 74 366 72 262 Z" fill="#0db7ed"/>
-  <path d="M104 334 C156 356 268 358 362 324 C336 376 278 404 210 404 C148 404 114 374 104 334 Z" fill="#7dd3fc"/>
-  <circle cx="152" cy="304" r="11" fill="#0f172a"/>
-  <circle cx="155" cy="301" r="4" fill="#ffffff"/>
-</svg>`,
+function loadSvgShapes(svgPath) {
+  if (!globalThis.DOMParser) {
+    globalThis.DOMParser = class {
+      parseFromString(str) {
+        const ds = [...str.matchAll(/d="([^"]+)"/g)].map((m) => m[1]);
+        const pathNodes = ds.map((d) => ({
+          nodeType: 1,
+          nodeName: 'path',
+          tagName: 'path',
+          style: null,
+          attributes: [],
+          childNodes: [],
+          getAttribute: (k) => (k === 'd' ? d : ''),
+          hasAttribute: (k) => k === 'd',
+          getElementsByTagName: () => [],
+        }));
+        const root = {
+          nodeType: 1,
+          nodeName: 'svg',
+          tagName: 'svg',
+          style: null,
+          attributes: [],
+          childNodes: pathNodes,
+          getAttribute: () => '',
+          hasAttribute: () => false,
+          getElementsByTagName: () => pathNodes,
+        };
+        return { documentElement: root, childNodes: [root], getElementsByTagName: () => pathNodes };
+      }
+    };
+  }
+  const loader = new SVGLoader();
+  const data = loader.parse(fs.readFileSync(svgPath, 'utf8'));
+  return data.paths.flatMap((p) => SVGLoader.createShapes(p));
+}
 
-  'stack-linux.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- Tux coat -->
-  <ellipse cx="256" cy="302" rx="122" ry="144" fill="#232731"/>
-  <circle cx="256" cy="148" r="78" fill="#232731"/>
-  <!-- Flippers -->
-  <ellipse cx="128" cy="296" rx="32" ry="86" transform="rotate(18 128 296)" fill="#2d323f"/>
-  <ellipse cx="384" cy="296" rx="32" ry="86" transform="rotate(-18 384 296)" fill="#2d323f"/>
-  <!-- White belly -->
-  <ellipse cx="256" cy="316" rx="82" ry="108" fill="#f5f2eb"/>
-  <!-- Eyes -->
-  <ellipse cx="232" cy="136" rx="18" ry="24" fill="#ffffff"/>
-  <ellipse cx="280" cy="136" rx="18" ry="24" fill="#ffffff"/>
-  <circle cx="236" cy="140" r="9" fill="#111318"/>
-  <circle cx="276" cy="140" r="9" fill="#111318"/>
-  <!-- Amber beak & webbed feet -->
-  <polygon points="256,154 218,176 256,198 294,176" fill="#f2a93b"/>
-  <ellipse cx="192" cy="442" rx="52" ry="24" transform="rotate(-10 192 442)" fill="#f2a93b"/>
-  <ellipse cx="320" cy="442" rx="52" ry="24" transform="rotate(10 320 442)" fill="#f2a93b"/>
-</svg>`,
-};
+function buildStackQuarkus() {
+  // True, unsquashed 3D cube in classic isometric orientation
+  const rot = [Math.atan(1 / Math.SQRT2), Math.PI / 4, 0];
+  const s = 0.98;
+  const hs = s / 2;
+
+  const makeFace = (pos, faceRot) =>
+    transformed(new THREE.PlaneGeometry(s, s), { pos, rot: faceRot });
+
+  const top = makeFace([0, hs, 0], [-Math.PI / 2, 0, 0]);
+  const frontLeft = makeFace([-hs, 0, 0], [0, -Math.PI / 2, 0]);
+  const frontRight = makeFace([0, 0, hs], [0, 0, 0]);
+  const backFaces = mergeGeometries([
+    makeFace([0, -hs, 0], [Math.PI / 2, 0, 0]),
+    makeFace([0, 0, -hs], [0, Math.PI, 0]),
+    makeFace([hs, 0, 0], [0, Math.PI / 2, 0]),
+  ]);
+
+  writeGlb(
+    [
+      { name: 'quarkus_top', geometry: transformed(top, { rot }), color: '#ff004a', roughness: 0.3, metalness: 0.12 },
+      { name: 'quarkus_left', geometry: transformed(frontLeft, { rot }), color: '#4695eb', roughness: 0.3, metalness: 0.12 },
+      { name: 'quarkus_right', geometry: transformed(frontRight, { rot }), color: '#e8f1f8', roughness: 0.3, metalness: 0.1 },
+      { name: 'quarkus_back', geometry: transformed(backFaces, { rot }), color: '#1b2432', roughness: 0.45, metalness: 0.18 },
+    ],
+    'stack-quarkus.glb',
+  );
+}
+
+function buildStackAngular() {
+  const rot = [0.06, -0.18, 0];
+
+  const leftHalf = new THREE.Shape();
+  leftHalf.moveTo(0, 0.88);
+  leftHalf.lineTo(-0.78, 0.58);
+  leftHalf.lineTo(-0.66, -0.44);
+  leftHalf.lineTo(0, -0.88);
+  leftHalf.closePath();
+
+  const rightHalf = new THREE.Shape();
+  rightHalf.moveTo(0, 0.88);
+  rightHalf.lineTo(0.78, 0.58);
+  rightHalf.lineTo(0.66, -0.44);
+  rightHalf.lineTo(0, -0.88);
+  rightHalf.closePath();
+
+  const shieldOpts = { depth: 0.15, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 2 };
+  const shieldL = transformed(new THREE.ExtrudeGeometry(leftHalf, shieldOpts), { pos: [0, 0, -0.075] });
+  const shieldR = transformed(new THREE.ExtrudeGeometry(rightHalf, shieldOpts), { pos: [0, 0, -0.075] });
+
+  // Raised bold white `A`
+  const aLeft = transformed(new THREE.BoxGeometry(0.16, 1.04, 0.10), { pos: [-0.20, 0.02, 0.12], rot: [0, 0, -0.36] });
+  const aRight = transformed(new THREE.BoxGeometry(0.16, 1.04, 0.10), { pos: [0.20, 0.02, 0.12], rot: [0, 0, 0.36] });
+  const aBar = transformed(new THREE.BoxGeometry(0.46, 0.13, 0.10), { pos: [0, -0.14, 0.12] });
+
+  writeGlb(
+    [
+      { name: 'angular_shield_l', geometry: transformed(shieldL, { rot }), color: '#dd0031', roughness: 0.34, metalness: 0.12 },
+      { name: 'angular_shield_r', geometry: transformed(shieldR, { rot }), color: '#b50028', roughness: 0.34, metalness: 0.12 },
+      { name: 'angular_a', geometry: transformed(mergeGeometries([aLeft, aRight, aBar]), { rot }), color: '#f7f5f0', roughness: 0.28, metalness: 0.05 },
+    ],
+    'stack-angular.glb',
+  );
+}
+
+function buildStackNx() {
+  const rot = [0.06, -0.18, 0];
+  const shapes = loadSvgShapes(path.resolve(__dirname, 'data/nx.svg'));
+  const extrudeOpts = {
+    depth: 2.2,
+    bevelEnabled: true,
+    bevelThickness: 0.35,
+    bevelSize: 0.18,
+    bevelSegments: 2,
+    curveSegments: 16,
+  };
+  // Normalize 24x24 SVG viewBox -> centered [-0.88..0.88] upright (flip SVG Y)
+  const norm = { pos: [-0.88, 0.88, -0.08], scale: [1.76 / 24, -1.76 / 24, 0.08] };
+
+  const nxGeos = shapes.map((s) => transformed(new THREE.ExtrudeGeometry(s, extrudeOpts), norm));
+  // Flip winding after negative Y scale so normals point outward
+  for (const g of nxGeos) {
+    const pos = g.getAttribute('position');
+    const arr = pos.array;
+    for (let i = 0; i < arr.length; i += 9) {
+      for (let k = 0; k < 3; k++) {
+        const tmp = arr[i + 3 + k];
+        arr[i + 3 + k] = arr[i + 6 + k];
+        arr[i + 6 + k] = tmp;
+      }
+    }
+    pos.needsUpdate = true;
+    g.computeVertexNormals();
+  }
+
+  writeGlb(
+    [
+      { name: 'nx_n', geometry: transformed(nxGeos[0], { rot }), color: '#38bdf8', roughness: 0.28, metalness: 0.18 },
+      { name: 'nx_x', geometry: transformed(nxGeos[1], { rot }), color: '#e2e8f0', roughness: 0.28, metalness: 0.12 },
+    ],
+    'stack-nx.glb',
+  );
+}
+
+function buildStackPython() {
+  const rot = [0.06, -0.18, 0];
+  const shapes = loadSvgShapes(path.resolve(__dirname, 'data/python.svg'));
+  const extrudeOpts = {
+    depth: 2.8,
+    bevelEnabled: true,
+    bevelThickness: 0.42,
+    bevelSize: 0.16,
+    bevelSegments: 3,
+    curveSegments: 18,
+  };
+  const norm = { pos: [-0.84, 0.84, -0.1], scale: [1.68 / 24, -1.68 / 24, 0.085] };
+
+  const pyGeos = shapes.map((s) => transformed(new THREE.ExtrudeGeometry(s, extrudeOpts), norm));
+  for (const g of pyGeos) {
+    const pos = g.getAttribute('position');
+    const arr = pos.array;
+    for (let i = 0; i < arr.length; i += 9) {
+      for (let k = 0; k < 3; k++) {
+        const tmp = arr[i + 3 + k];
+        arr[i + 3 + k] = arr[i + 6 + k];
+        arr[i + 6 + k] = tmp;
+      }
+    }
+    pos.needsUpdate = true;
+    g.computeVertexNormals();
+  }
+
+  writeGlb(
+    [
+      { name: 'python_blue', geometry: transformed(pyGeos[0], { rot }), color: '#3776ab', roughness: 0.3, metalness: 0.14 },
+      { name: 'python_yellow', geometry: transformed(pyGeos[1], { rot }), color: '#ffd43b', roughness: 0.3, metalness: 0.12 },
+    ],
+    'stack-python.glb',
+  );
+}
+
+function buildStackDocker() {
+  const rot = [0.06, -0.18, 0];
+
+  // Classic whale silhouette extruded
+  const whale = new THREE.Shape();
+  whale.moveTo(-0.78, -0.02);
+  whale.lineTo(0.42, -0.02);
+  whale.quadraticCurveTo(0.46, 0.14, 0.56, 0.18);
+  whale.quadraticCurveTo(0.66, 0.06, 0.62, -0.08);
+  whale.quadraticCurveTo(0.76, -0.04, 0.86, 0.06);
+  whale.quadraticCurveTo(0.84, -0.18, 0.56, -0.22);
+  whale.bezierCurveTo(0.44, -0.52, 0.12, -0.66, -0.28, -0.64);
+  whale.bezierCurveTo(-0.62, -0.62, -0.80, -0.34, -0.78, -0.02);
+
+  const whaleGeo = transformed(
+    new THREE.ExtrudeGeometry(whale, {
+      depth: 0.22,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.03,
+      bevelSegments: 3,
+      curveSegments: 16,
+    }),
+    { pos: [0, 0, -0.11] },
+  );
+
+  // Stacked shipping containers
+  const boxCoords = [
+    [-0.56, 0.14], [-0.34, 0.14], [-0.12, 0.14], [0.10, 0.14], [0.32, 0.14],
+    [-0.34, 0.35], [-0.12, 0.35], [0.10, 0.35],
+    [-0.12, 0.56],
+  ];
+  const cubes = boxCoords.map(([x, y]) =>
+    transformed(new THREE.BoxGeometry(0.185, 0.175, 0.20), { pos: [x, y, 0] }),
+  );
+
+  // Eye on left cheek
+  const eye = transformed(new THREE.SphereGeometry(0.055, 14, 12), { pos: [-0.46, -0.20, 0.16] });
+
+  writeGlb(
+    [
+      { name: 'docker_whale', geometry: transformed(whaleGeo, { rot }), color: '#0db7ed', roughness: 0.32, metalness: 0.08 },
+      { name: 'docker_containers', geometry: transformed(mergeGeometries(cubes), { rot }), color: '#5ed0fb', roughness: 0.28, metalness: 0.06 },
+      { name: 'docker_eye', geometry: transformed(eye, { rot }), color: '#0f172a', roughness: 0.2, metalness: 0.05 },
+    ],
+    'stack-docker.glb',
+  );
+}
+
+function buildStackLinux() {
+  const rot = [0.06, -0.16, 0];
+
+  // Classic Tux bust: rounded black head + broad upper torso/shoulders cut cleanly at mid-chest
+  const head = transformed(new THREE.SphereGeometry(0.42, 32, 24), {
+    pos: [0, 0.32, 0],
+    scale: [1.0, 1.05, 0.94],
+  });
+  const torso = transformed(new THREE.SphereGeometry(0.56, 36, 28), {
+    pos: [0, -0.34, -0.02],
+    scale: [1.14, 0.92, 0.88],
+  });
+  // Slight side flipper shoulders framing the bust silhouette
+  const wingL = transformed(new THREE.SphereGeometry(0.24, 22, 18), {
+    pos: [-0.58, -0.38, -0.02],
+    rot: [0, 0, -0.45],
+    scale: [0.65, 1.35, 0.65],
+  });
+  const wingR = transformed(new THREE.SphereGeometry(0.24, 22, 18), {
+    pos: [0.58, -0.38, -0.02],
+    rot: [0, 0, 0.45],
+    scale: [0.65, 1.35, 0.65],
+  });
+
+  // White chest / belly upper patch curving up into the neck
+  const belly = transformed(new THREE.SphereGeometry(0.46, 30, 24), {
+    pos: [0, -0.36, 0.20],
+    scale: [0.96, 0.92, 0.72],
+  });
+
+  // Classic Tux large white oval eyes slightly overlapping the head front
+  const eyeWL = transformed(new THREE.SphereGeometry(0.135, 22, 18), {
+    pos: [-0.145, 0.34, 0.33],
+    scale: [0.85, 1.18, 0.55],
+  });
+  const eyeWR = transformed(new THREE.SphereGeometry(0.135, 22, 18), {
+    pos: [0.145, 0.34, 0.33],
+    scale: [0.85, 1.18, 0.55],
+  });
+
+  // Crisp dark pupils slightly inward-facing for classic friendly Tux expression
+  const pupilL = transformed(new THREE.SphereGeometry(0.058, 16, 14), {
+    pos: [-0.115, 0.32, 0.405],
+    scale: [0.85, 1.15, 0.45],
+  });
+  const pupilR = transformed(new THREE.SphereGeometry(0.058, 16, 14), {
+    pos: [0.115, 0.32, 0.405],
+    scale: [0.85, 1.15, 0.45],
+  });
+
+  // Sculpted warm orange beak (upper + slightly smaller lower bill)
+  const upperBeak = transformed(new THREE.ConeGeometry(0.16, 0.26, 20), {
+    pos: [0, 0.16, 0.44],
+    rot: [Math.PI * 0.52, 0, 0],
+    scale: [1.35, 1.0, 0.68],
+  });
+  const lowerBeak = transformed(new THREE.SphereGeometry(0.125, 18, 14), {
+    pos: [0, 0.10, 0.39],
+    scale: [1.18, 0.58, 0.92],
+  });
+
+  writeGlb(
+    [
+      {
+        name: 'tux_coat',
+        geometry: transformed(mergeGeometries([head, torso, wingL, wingR]), { rot }),
+        color: '#222630',
+        roughness: 0.48,
+        metalness: 0.05,
+      },
+      {
+        name: 'tux_chest',
+        geometry: transformed(belly, { rot }),
+        color: '#f5f2eb',
+        roughness: 0.56,
+        metalness: 0.02,
+      },
+      {
+        name: 'tux_eyes_white',
+        geometry: transformed(mergeGeometries([eyeWL, eyeWR]), { rot }),
+        color: '#ffffff',
+        roughness: 0.22,
+        metalness: 0.02,
+      },
+      {
+        name: 'tux_pupils',
+        geometry: transformed(mergeGeometries([pupilL, pupilR]), { rot }),
+        color: '#0e1015',
+        roughness: 0.15,
+        metalness: 0.04,
+      },
+      {
+        name: 'tux_beak',
+        geometry: transformed(mergeGeometries([upperBeak, lowerBeak]), { rot }),
+        color: '#f4a62a',
+        roughness: 0.34,
+        metalness: 0.04,
+      },
+    ],
+    'stack-linux.glb',
+  );
+}
 
 buildRoleShield();
-buildFocusPrism();
+buildFocusMagnifier();
 buildExperienceRack();
 buildEducationCap();
 buildStackWrench();
@@ -709,9 +1077,12 @@ buildProjectsGithub();
 buildStatusTie();
 buildLucania();
 buildContactAt();
+buildStackJava();
+buildStackQuarkus();
+buildStackAngular();
+// buildStackNx(); // disabled: files kept intact
+buildStackPython();
+buildStackDocker();
+buildStackLinux();
 
-for (const [name, content] of Object.entries(SVGS)) {
-  fs.writeFileSync(path.join(OUT_DIR, name), content, 'utf8');
-}
-
-console.log(`Generated 9 GLB models and ${Object.keys(SVGS).length} SVG emblems in ${OUT_DIR}`);
+console.log(`Generated 16 GLB models in ${OUT_DIR}`);

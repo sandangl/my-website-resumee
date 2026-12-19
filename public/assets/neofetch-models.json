@@ -25,11 +25,11 @@
       "scale": 1.0
     },
     "Focus": {
-      "src": "./assets/neofetch/focus-prism.glb",
+      "src": "./assets/neofetch/focus-magnifier.glb",
       "type": "model",
-      "label": "Focus · 3D graphics & gen-ai",
-      "colorMode": "palette",
-      "scale": 0.95
+      "label": "focus · 3D graphics & gen-ai",
+      "colorMode": "rgb",
+      "scale": 0.96
     },
     "Experience": {
       "src": "./assets/neofetch/experience-rack.glb",
@@ -53,87 +53,50 @@
       "scale": 0.96,
       "tokens": {
         "Java": {
-          "src": "./assets/neofetch/stack-java.svg",
-          "type": "photo",
-          "label": "Stack · Java",
+          "src": "./assets/neofetch/stack-java.glb",
+          "type": "model",
+          "label": "stack · java",
           "colorMode": "rgb",
-          "scale": 0.88,
-          "photo": {
-            "depth": 0.2,
-            "bgMask": "alpha",
-            "bgThreshold": 0.12
-          }
+          "scale": 0.94
         },
         "Quarkus": {
-          "src": "./assets/neofetch/stack-quarkus.svg",
-          "type": "photo",
-          "label": "Stack · Quarkus",
+          "src": "./assets/neofetch/stack-quarkus.glb",
+          "type": "model",
+          "label": "stack · quarkus",
           "colorMode": "rgb",
-          "scale": 0.86,
-          "photo": {
-            "depth": 0.2,
-            "bgMask": "alpha",
-            "bgThreshold": 0.12
-          }
+          "scale": 0.96
         },
         "Angular": {
-          "src": "./assets/neofetch/stack-angular.svg",
-          "type": "photo",
-          "label": "Stack · Angular",
+          "src": "./assets/neofetch/stack-angular.glb",
+          "type": "model",
+          "label": "stack · angular",
           "colorMode": "rgb",
-          "scale": 0.88,
-          "photo": {
-            "depth": 0.22,
-            "bgMask": "alpha",
-            "bgThreshold": 0.12
-          }
+          "scale": 0.95
         },
-        "Nx": {
-          "src": "./assets/neofetch/stack-nx.svg",
-          "type": "photo",
-          "label": "Stack · nx monorepo",
+        "Python": {
+          "src": "./assets/neofetch/stack-python.glb",
+          "type": "model",
+          "label": "stack · python",
           "colorMode": "rgb",
-          "scale": 0.88,
-          "photo": {
-            "depth": 0.18,
-            "bgMask": "alpha",
-            "bgThreshold": 0.12
-          }
-        },
-        "C++": {
-          "src": "./assets/neofetch/stack-cpp.svg",
-          "type": "photo",
-          "label": "Stack · ISO C++",
-          "colorMode": "rgb",
-          "scale": 0.88,
-          "photo": {
-            "depth": 0.22,
-            "bgMask": "alpha",
-            "bgThreshold": 0.12
-          }
+          "scale": 0.94
         },
         "Docker": {
-          "src": "./assets/neofetch/stack-docker.svg",
-          "type": "photo",
-          "label": "Stack · Docker",
+          "src": "./assets/neofetch/stack-docker.glb",
+          "type": "model",
+          "label": "stack · docker",
           "colorMode": "rgb",
-          "scale": 0.9,
-          "photo": {
-            "depth": 0.2,
-            "bgMask": "alpha",
-            "bgThreshold": 0.12
-          }
+          "scale": 0.95
         },
         "Linux": {
-          "src": "./assets/neofetch/stack-linux.svg",
+          "src": "./assets/neofetch/tux.svg",
           "type": "photo",
-          "label": "Stack · GNU/Linux",
+          "label": "stack · gnu/linux",
           "colorMode": "rgb",
-          "scale": 0.9,
+          "scale": 0.96,
           "photo": {
-            "depth": 0.24,
+            "depth": 0.28,
             "bgMask": "alpha",
-            "bgThreshold": 0.12
+            "bgThreshold": 0.1
           }
         }
       }
