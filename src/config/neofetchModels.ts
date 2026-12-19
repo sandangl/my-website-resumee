@@ -3,6 +3,8 @@
  * Loaded from `./assets/neofetch-models.json` independently of `portfolio.json`.
  */
 
+import { DOT_COUNT_NEOFETCH } from '../scene/dotBudget';
+
 export type MediaColorMode = 'palette' | 'rgb';
 export type MediaAssetType = 'auto' | 'model' | 'photo';
 export type PhotoBgMask = 'alpha' | 'auto' | 'dark' | 'light' | 'none';
@@ -35,7 +37,7 @@ export interface NeofetchMediaEntry {
   rotation?: [number, number, number];
   /** Position offset [x, y, z] in stage space. Default: [0, 0, 0] */
   offset?: [number, number, number];
-  /** Target surface dot count before ambient mist particles */
+  /** Total dot budget (surface + ambient mist); defaults to DOT_COUNT_NEOFETCH */
   targetPoints?: number;
   /** Photo / 2D image point-cloud sampling options */
   photo?: PhotoSamplingOptions;
@@ -66,7 +68,7 @@ export const DEFAULT_NEOFETCH_MODELS_DEFAULTS: NeofetchModelsDefaults = {
   hoverDelayMs: 90,
   leaveDelayMs: 65,
   colorMode: 'palette',
-  targetPoints: 20500,
+  targetPoints: DOT_COUNT_NEOFETCH,
 };
 
 export let NEOFETCH_MODELS: Required<NeofetchModelsConfig> & {

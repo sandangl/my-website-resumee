@@ -12,7 +12,11 @@ import {
   type NeofetchMediaEntry,
   type PhotoSamplingOptions,
 } from '../config/neofetchModels';
+import { DOT_COUNT_NEOFETCH } from './dotBudget';
 import { loadModelFromUrl, type HeadPointCloudData } from './headGeometry';
+
+/** Share of the neofetch dot budget spent on surface dots; the rest is ambient mist. */
+const SURFACE_SHARE = 0.9;
 
 export interface MediaPointCloudData extends HeadPointCloudData {
   /** Per-point sRGB color [r, g, b] in 0..1 when available */
@@ -138,8 +142,8 @@ async function loadUncachedMedia(
   const colorMode: MediaColorMode = entry.colorMode ?? defaults.colorMode;
   const targetPoints = THREE.MathUtils.clamp(
     entry.targetPoints ?? defaults.targetPoints,
-    3000,
-    28000,
+    4000,
+    DOT_COUNT_NEOFETCH * 3,
   );
   const label = entry.label ?? entry.src.split('/').pop() ?? 'preview';
 
@@ -215,6 +219,7 @@ export async function loadMediaFromDroppedFile(
 interface TransformOpts {
   label: string;
   colorMode: MediaColorMode;
+  /** Total dot budget (surface + ambient mist) */
   targetPoints: number;
   scale?: number;
   rotation?: [number, number, number];
@@ -517,7 +522,8 @@ function sampleColoredMeshes(meshes: MeshWithColor[], opts: TransformOpts): Medi
   const colList: number[] = [];
 
   if (tris.length > 0 && totalArea > 0) {
-    for (let i = 0; i < opts.targetPoints; i++) {
+    const surfaceTarget = Math.round(opts.targetPoints * SURFACE_SHARE);
+    for (let i = 0; i < surfaceTarget; i++) {
       const r = rand() * totalArea;
       let lo = 0;
       let hi = tris.length - 1;
@@ -578,7 +584,7 @@ function sampleColoredMeshes(meshes: MeshWithColor[], opts: TransformOpts): Medi
   }
 
   const surfCount = posList.length / 3;
-  const ambientCount = Math.min(1800, Math.floor(surfCount * 0.1));
+  const ambientCount = Math.max(0, opts.targetPoints - surfCount);
   for (let i = 0; i < ambientCount; i++) {
     const ptIdx = Math.floor(rand() * Math.max(1, surfCount));
     const p3 = ptIdx * 3;
@@ -838,7 +844,7 @@ function sampleImageDataToCloud(
 
   // Stratified jittered grid density calibrated to hit `opts.targetPoints` across `fgCount`
   const fgRatio = Math.max(0.03, fgCount / totalPixels);
-  const totalCells = opts.targetPoints / fgRatio;
+  const totalCells = (opts.targetPoints * SURFACE_SHARE) / fgRatio;
   const gridW = THREE.MathUtils.clamp(Math.round(Math.sqrt(totalCells * aspect)), 48, 300);
   const gridH = THREE.MathUtils.clamp(Math.round(gridW / aspect), 48, 300);
 
@@ -908,7 +914,7 @@ function sampleImageDataToCloud(
 
   // Ambient mist particles drifting gently off silhouette edges
   const surfCount = posList.length / 3;
-  const ambientCount = Math.min(1650, Math.floor(surfCount * 0.095));
+  const ambientCount = Math.max(0, Math.min(opts.targetPoints - surfCount, Math.round(opts.targetPoints * 0.25)));
   for (let i = 0; i < ambientCount; i++) {
     const ptIdx =
       edgeIndices.length > 0 && rand() < 0.78
