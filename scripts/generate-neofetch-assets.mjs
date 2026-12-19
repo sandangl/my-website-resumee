@@ -159,6 +159,7 @@ function writeGlb(parts, filename) {
 
 /* ---------------- 1. Role: 3D Security Shield & Terminal Core ---------------- */
 function buildRoleShield() {
+  const shieldRot = [0.05, -0.18, 0];
   const shape = new THREE.Shape();
   shape.moveTo(0, 0.92);
   shape.lineTo(0.72, 0.68);
@@ -176,31 +177,30 @@ function buildRoleShield() {
       bevelSize: 0.05,
       bevelSegments: 3,
     }),
-    { pos: [0, 0, -0.11], rot: [0.05, -0.18, 0] },
+    { pos: [0, 0, -0.11], rot: shieldRot },
   );
 
-  // Raised terminal prompt `>_` emblem on front face
-  const chev1 = transformed(new THREE.BoxGeometry(0.32, 0.085, 0.12), {
-    pos: [-0.14, 0.19, 0.16],
-    rot: [0, -0.18, -0.62],
+  // Build `>_` in shield-local space so every stroke sits uniformly proud of the front bevel face
+  const chev1 = transformed(new THREE.BoxGeometry(0.32, 0.088, 0.14), {
+    pos: [-0.14, 0.19, 0.19],
+    rot: [0, 0, -0.62],
   });
-  const chev2 = transformed(new THREE.BoxGeometry(0.32, 0.085, 0.12), {
-    pos: [-0.14, -0.02, 0.16],
-    rot: [0, -0.18, 0.62],
+  const chev2 = transformed(new THREE.BoxGeometry(0.32, 0.088, 0.14), {
+    pos: [-0.14, -0.02, 0.19],
+    rot: [0, 0, 0.62],
   });
-  const underscore = transformed(new THREE.BoxGeometry(0.28, 0.085, 0.12), {
-    pos: [0.22, -0.12, 0.15],
-    rot: [0, -0.18, 0],
+  const underscore = transformed(new THREE.BoxGeometry(0.30, 0.092, 0.14), {
+    pos: [0.22, -0.12, 0.19],
+    rot: [0, 0, 0],
   });
-  const ring = transformed(new THREE.TorusGeometry(0.88, 0.028, 12, 48), {
-    rot: [0.35, 0.25, 0],
+  const promptGlyph = transformed(mergeGeometries([chev1, chev2, underscore]), {
+    rot: shieldRot,
   });
 
   writeGlb(
     [
       { name: 'shield_body', geometry: body, color: '#5c7ea8' },
-      { name: 'prompt_glyph', geometry: mergeGeometries([chev1, chev2, underscore]), color: '#f4f0e8' },
-      { name: 'orbit_ring', geometry: ring, color: '#dca561' },
+      { name: 'prompt_glyph', geometry: promptGlyph, color: '#000000' },
     ],
     'role-shield.glb',
   );
@@ -264,32 +264,37 @@ function buildExperienceRack() {
 
 /* ---------------- 4. Education: 3D Academic Mortarboard Cap ---------------- */
 function buildEducationCap() {
+  const capRot = [0.62, 0.56, -0.06];
   const board = transformed(new THREE.BoxGeometry(1.48, 0.075, 1.48), {
-    pos: [0, 0.32, 0],
-    rot: [0.22, 0.68, -0.08],
+    pos: [0, 0.30, 0],
+    rot: capRot,
   });
   const skull = transformed(new THREE.CylinderGeometry(0.46, 0.54, 0.44, 28), {
-    pos: [0, 0.02, 0],
-    rot: [0.22, 0.68, -0.08],
+    pos: [0, 0.0, 0],
+    rot: capRot,
   });
-  const button = transformed(new THREE.SphereGeometry(0.08, 14, 12), {
-    pos: [0, 0.38, 0],
-    rot: [0.22, 0.68, -0.08],
+  const button = transformed(new THREE.SphereGeometry(0.085, 14, 12), {
+    pos: [0, 0.36, 0],
+    rot: capRot,
   });
-  const cordTop = transformed(new THREE.CylinderGeometry(0.024, 0.024, 0.68, 10), {
-    pos: [0.30, 0.36, 0.16],
-    rot: [0.15, 0.1, 1.48],
+  // Build tassel cord in cap-local space so it stays anchored on the top board after tilting
+  const cordLocal = transformed(new THREE.CylinderGeometry(0.025, 0.025, 0.74, 10), {
+    pos: [0.37, 0.36, 0.0],
+    rot: [0, 0, Math.PI / 2],
   });
-  const cordDrop = transformed(new THREE.CylinderGeometry(0.026, 0.055, 0.64, 12), {
-    pos: [0.62, 0.02, 0.28],
-    rot: [0.1, 0, -0.08],
+  const cordDropLocal = transformed(new THREE.CylinderGeometry(0.028, 0.06, 0.58, 12), {
+    pos: [0.74, 0.07, 0.0],
+    rot: [0, 0, 0],
+  });
+  const tasselTilted = transformed(mergeGeometries([cordLocal, cordDropLocal]), {
+    rot: capRot,
   });
 
   writeGlb(
     [
       { name: 'cap_board', geometry: board, color: '#7888a0' },
       { name: 'cap_crown', geometry: skull, color: '#3b4252' },
-      { name: 'laurel_tassel', geometry: mergeGeometries([button, cordTop, cordDrop]), color: '#e6b450' },
+      { name: 'laurel_tassel', geometry: mergeGeometries([button, tasselTilted]), color: '#e6b450' },
     ],
     'education-cap.glb',
   );
@@ -334,67 +339,223 @@ function buildStackLayers() {
   );
 }
 
-/* ---------------- 6. Projects: 3D Ray-Tracer Sphere, Pedestal & Light Orbit ---------------- */
-function buildProjectsRaytracer() {
-  const mainSphere = transformed(new THREE.SphereGeometry(0.50, 36, 28), { pos: [-0.1, 0.14, 0.05] });
-  const lightMoon = transformed(new THREE.SphereGeometry(0.18, 22, 18), { pos: [0.62, 0.56, 0.34] });
-  const floorGrid = transformed(new THREE.BoxGeometry(1.56, 0.08, 1.24), {
-    pos: [0, -0.58, 0],
-    rot: [0.16, -0.32, 0],
+/* ---------------- 6. Projects: 3D GitHub Invertocat Badge ---------------- */
+function buildProjectsGithub() {
+  const rot = [0.06, -0.18, 0];
+
+  // Beveled circular badge disc
+  const disc = transformed(new THREE.CylinderGeometry(0.86, 0.86, 0.16, 48), {
+    rot: [Math.PI / 2, 0, 0],
   });
-  const ray1 = transformed(new THREE.CylinderGeometry(0.02, 0.02, 1.25, 10), {
-    pos: [0.28, 0.36, 0.2],
-    rot: [0.2, 0.2, -0.98],
+  const rim = transformed(new THREE.TorusGeometry(0.86, 0.045, 16, 64), {
+    pos: [0, 0, 0.06],
   });
-  const ray2 = transformed(new THREE.CylinderGeometry(0.02, 0.02, 1.05, 10), {
-    pos: [-0.46, -0.18, 0.18],
-    rot: [-0.15, 0.1, 0.85],
-  });
+
+  // Raised cat head + ears + shoulders silhouette (classic Invertocat emblem)
+  const cat = new THREE.Shape();
+  // Start at bottom-center left of body
+  cat.moveTo(-0.24, -0.78);
+  cat.lineTo(-0.24, -0.50);
+  // Subtle curled tail extending to the left
+  cat.bezierCurveTo(-0.46, -0.54, -0.54, -0.36, -0.62, -0.28);
+  cat.bezierCurveTo(-0.67, -0.23, -0.62, -0.19, -0.55, -0.21);
+  cat.bezierCurveTo(-0.45, -0.24, -0.39, -0.34, -0.30, -0.38);
+  // Left waist into wide rounded head
+  cat.bezierCurveTo(-0.26, -0.32, -0.20, -0.28, -0.14, -0.25);
+  cat.bezierCurveTo(-0.38, -0.21, -0.54, -0.06, -0.54, 0.18);
+  cat.bezierCurveTo(-0.54, 0.31, -0.49, 0.42, -0.41, 0.50);
+  // Left ear
+  cat.bezierCurveTo(-0.43, 0.60, -0.40, 0.70, -0.34, 0.72);
+  cat.bezierCurveTo(-0.24, 0.70, -0.16, 0.62, -0.11, 0.58);
+  // Top of head between ears
+  cat.bezierCurveTo(-0.04, 0.60, 0.04, 0.60, 0.11, 0.58);
+  // Right ear
+  cat.bezierCurveTo(0.16, 0.62, 0.24, 0.70, 0.34, 0.72);
+  cat.bezierCurveTo(0.40, 0.70, 0.43, 0.60, 0.41, 0.50);
+  // Right side of head down to waist
+  cat.bezierCurveTo(0.49, 0.42, 0.54, 0.31, 0.54, 0.18);
+  cat.bezierCurveTo(0.54, -0.06, 0.38, -0.21, 0.14, -0.25);
+  cat.bezierCurveTo(0.22, -0.30, 0.26, -0.40, 0.26, -0.52);
+  cat.lineTo(0.26, -0.78);
+  // Bottom curve connecting torso cleanly inside disc
+  cat.quadraticCurveTo(0, -0.84, -0.24, -0.78);
+
+  const catGeo = transformed(
+    new THREE.ExtrudeGeometry(cat, {
+      depth: 0.11,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.018,
+      bevelSegments: 2,
+      curveSegments: 18,
+    }),
+    { pos: [0, -0.02, 0.05] },
+  );
 
   writeGlb(
     [
-      { name: 'traced_sphere', geometry: mainSphere, color: '#8cc4dc' },
-      { name: 'area_light', geometry: mergeGeometries([lightMoon, ray1, ray2]), color: '#f6e8b1' },
-      { name: 'bvh_plane', geometry: floorGrid, color: '#3b4454' },
+      { name: 'github_disc', geometry: transformed(disc, { rot }), color: '#2b313a', roughness: 0.48, metalness: 0.22 },
+      { name: 'github_rim', geometry: transformed(rim, { rot }), color: '#8b949e', roughness: 0.36, metalness: 0.4 },
+      { name: 'github_octocat', geometry: transformed(catGeo, { rot }), color: '#f0f6fc', roughness: 0.32, metalness: 0.06 },
     ],
-    'projects-raytracer.glb',
+    'projects-github.glb',
   );
 }
 
-/* ---------------- 7. Status: 3D Armored Security Padlock ---------------- */
-function buildStatusPadlock() {
-  const body = transformed(new THREE.BoxGeometry(0.98, 0.84, 0.44), {
-    pos: [0, -0.26, 0],
-    rot: [0.08, -0.28, 0],
-  });
-  const shackleArch = transformed(new THREE.TorusGeometry(0.32, 0.085, 16, 36, Math.PI), {
-    pos: [0, 0.34, 0],
-    rot: [0.08, -0.28, 0],
-  });
-  const legL = transformed(new THREE.CylinderGeometry(0.085, 0.085, 0.32, 14), {
-    pos: [-0.30, 0.20, 0.09],
-    rot: [0.08, -0.28, 0],
-  });
-  const legR = transformed(new THREE.CylinderGeometry(0.085, 0.085, 0.32, 14), {
-    pos: [0.30, 0.20, -0.09],
-    rot: [0.08, -0.28, 0],
-  });
-  const keyholeTop = transformed(new THREE.SphereGeometry(0.11, 16, 14), {
-    pos: [0.06, -0.20, 0.23],
-    rot: [0.08, -0.28, 0],
-  });
-  const keyholeSlot = transformed(new THREE.BoxGeometry(0.09, 0.24, 0.08), {
-    pos: [0.06, -0.34, 0.23],
-    rot: [0.08, -0.28, 0],
+/* ---------------- 7. Status: 3D Necktie ---------------- */
+function buildStatusTie() {
+  const rot = [0.06, -0.18, 0];
+
+  // Classic Windsor knot
+  const knotShape = new THREE.Shape();
+  knotShape.moveTo(-0.22, 0.88);
+  knotShape.lineTo(0.22, 0.88);
+  knotShape.lineTo(0.13, 0.56);
+  knotShape.lineTo(-0.13, 0.56);
+  knotShape.closePath();
+
+  const knot = transformed(
+    new THREE.ExtrudeGeometry(knotShape, {
+      depth: 0.18,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.032,
+      bevelSegments: 3,
+    }),
+    { pos: [0, 0, -0.07] },
+  );
+
+  // Tapered necktie blade ending in crisp V-tip
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(-0.115, 0.57);
+  bladeShape.lineTo(0.115, 0.57);
+  bladeShape.lineTo(0.245, -0.52);
+  bladeShape.lineTo(0.0, -0.90);
+  bladeShape.lineTo(-0.245, -0.52);
+  bladeShape.closePath();
+
+  const blade = transformed(
+    new THREE.ExtrudeGeometry(bladeShape, {
+      depth: 0.09,
+      bevelEnabled: true,
+      bevelThickness: 0.028,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+    }),
+    { pos: [0, 0, -0.045] },
+  );
+
+  // Subtle horizontal metallic tie bar across the upper-mid blade
+  const clip = transformed(new THREE.BoxGeometry(0.42, 0.055, 0.06), {
+    pos: [0.0, 0.02, 0.075],
   });
 
   writeGlb(
     [
-      { name: 'lock_body', geometry: body, color: '#6c9c78' },
-      { name: 'lock_shackle', geometry: mergeGeometries([shackleArch, legL, legR]), color: '#e6dfd3' },
-      { name: 'lock_keyhole', geometry: mergeGeometries([keyholeTop, keyholeSlot]), color: '#1b1d24' },
+      { name: 'tie_knot', geometry: transformed(knot, { rot }), color: '#a83c4c', roughness: 0.42, metalness: 0.08 },
+      { name: 'tie_blade', geometry: transformed(blade, { rot }), color: '#c94a5a', roughness: 0.45, metalness: 0.06 },
+      { name: 'tie_clip', geometry: transformed(clip, { rot }), color: '#dca561', roughness: 0.25, metalness: 0.72 },
     ],
-    'status-padlock.glb',
+    'status-tie.glb',
+  );
+}
+
+/* ---------------- Location: 3D Lucania (Basilicata) slab with a pin on Potenza ---------------- */
+function simplifyRing(pts, tol) {
+  // Iterative Douglas-Peucker
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [i0, i1] = stack.pop();
+    const [ax, ay] = pts[i0];
+    const [bx, by] = pts[i1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = Math.hypot(dx, dy) || 1e-12;
+    let maxD = 0;
+    let idx = -1;
+    for (let i = i0 + 1; i < i1; i++) {
+      const d = Math.abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / len;
+      if (d > maxD) {
+        maxD = d;
+        idx = i;
+      }
+    }
+    if (idx >= 0 && maxD > tol) {
+      keep[idx] = 1;
+      stack.push([i0, idx], [idx, i1]);
+    }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+function buildLucania() {
+  const feature = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, 'data/basilicata.geojson'), 'utf8'),
+  );
+  const polys = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+  // Mainland only (the MultiPolygon also carries three tiny exclaves)
+  const outer = polys.map((p) => p[0]).sort((a, b) => b.length - a.length)[0];
+
+  const POTENZA = { lon: 15.8056, lat: 40.6404 };
+  const lat0 = 40.5;
+  const kx = Math.cos((lat0 * Math.PI) / 180);
+  const project = ([lon, lat]) => [lon * kx, lat];
+
+  const projected = outer.map(project);
+  // The ring is closed (first === last), so simplify each half separately
+  const mid = Math.floor(projected.length / 2);
+  const ring = [
+    ...simplifyRing(projected.slice(0, mid + 1), 0.0016).slice(0, -1),
+    ...simplifyRing(projected.slice(mid), 0.0016).slice(0, -1),
+  ];
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of ring) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const s = 1.7 / Math.max(maxX - minX, maxY - minY);
+  const norm = ([x, y]) => [(x - cx) * s, (y - cy) * s];
+
+  const shape = new THREE.Shape(ring.map(norm).map(([x, y]) => new THREE.Vector2(x, y)));
+  const depth = 0.1;
+  const slabRaw = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.012,
+    bevelSegments: 2,
+    curveSegments: 1,
+  });
+  slabRaw.translate(0, 0, -depth / 2);
+  const topZ = depth / 2 + 0.018;
+
+  // Pin: tip sits exactly on Potenza, head floats out of the surface toward the viewer
+  const [px, py] = norm(project([POTENZA.lon, POTENZA.lat]));
+  const coneH = 0.2;
+  const cone = new THREE.ConeGeometry(0.052, coneH, 20);
+  cone.rotateX(-Math.PI / 2); // apex +Y -> -Z (tip toward the map)
+  cone.translate(px, py, topZ + coneH / 2);
+  const head = new THREE.SphereGeometry(0.07, 24, 18);
+  head.translate(px, py, topZ + coneH + 0.045);
+
+  const tilt = { rot: [-0.62, -0.28, 0.0] };
+  writeGlb(
+    [
+      { name: 'lucania_slab', geometry: transformed(slabRaw, tilt), color: '#8fae78', roughness: 0.7, metalness: 0.02 },
+      {
+        name: 'potenza_pin',
+        geometry: transformed(mergeGeometries([cone.toNonIndexed(), head.toNonIndexed()]), tilt),
+        color: '#e46876',
+        roughness: 0.35,
+        metalness: 0.05,
+      },
+    ],
+    'location-lucania.glb',
   );
 }
 
@@ -426,40 +587,8 @@ function buildContactEnvelope() {
   );
 }
 
-/* ---------------- 9. Authored Multi-Tone SVGs (Location Photo Relief + 7 Stack Sub-Voices) ---------------- */
+/* ---------------- 9. Authored Multi-Tone SVGs (7 Stack Sub-Voices) ---------------- */
 const SVGS = {
-  'location-potenza.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2c3e58"/>
-      <stop offset="62%" stop-color="#5d7a99"/>
-      <stop offset="100%" stop-color="#d8a668"/>
-    </linearGradient>
-    <linearGradient id="ridge1" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#879ab0"/>
-      <stop offset="100%" stop-color="#48586e"/>
-    </linearGradient>
-    <linearGradient id="ridge2" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#56697f"/>
-      <stop offset="100%" stop-color="#27313f"/>
-    </linearGradient>
-  </defs>
-  <rect x="24" y="24" width="464" height="464" rx="56" fill="url(#sky)"/>
-  <circle cx="366" cy="146" r="52" fill="#f7e3af"/>
-  <path d="M24 338 L128 232 L226 286 L342 198 L488 312 L488 488 L24 488 Z" fill="url(#ridge1)"/>
-  <path d="M24 392 L166 276 L266 322 L384 264 L488 358 L488 488 L24 488 Z" fill="url(#ridge2)"/>
-  <!-- Hilltop Potenza skyline blocks -->
-  <g fill="#ebd9b8">
-    <rect x="144" y="248" width="22" height="34" rx="2"/>
-    <rect x="170" y="236" width="28" height="46" rx="2"/>
-    <rect x="202" y="252" width="20" height="32" rx="2"/>
-    <polygon points="184,214 168,236 200,236"/>
-  </g>
-  <!-- Location Pin Beacon -->
-  <path d="M256 96 C214 96 182 128 182 170 C182 224 256 304 256 304 C256 304 330 224 330 170 C330 128 298 96 256 96 Z" fill="#e46876"/>
-  <circle cx="256" cy="168" r="30" fill="#fbf6ec"/>
-</svg>`,
-
   'stack-java.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <path d="M226 70 C190 116 268 146 220 198 C258 164 294 128 258 84 Z" fill="#f0944d"/>
   <path d="M294 92 C264 132 326 158 286 204 C320 176 346 140 318 102 Z" fill="#e06c4f"/>
@@ -545,12 +674,13 @@ buildFocusPrism();
 buildExperienceRack();
 buildEducationCap();
 buildStackLayers();
-buildProjectsRaytracer();
-buildStatusPadlock();
+buildProjectsGithub();
+buildStatusTie();
+buildLucania();
 buildContactEnvelope();
 
 for (const [name, content] of Object.entries(SVGS)) {
   fs.writeFileSync(path.join(OUT_DIR, name), content, 'utf8');
 }
 
-console.log(`Generated 8 GLB models and ${Object.keys(SVGS).length} SVG emblems in ${OUT_DIR}`);
+console.log(`Generated 9 GLB models and ${Object.keys(SVGS).length} SVG emblems in ${OUT_DIR}`);

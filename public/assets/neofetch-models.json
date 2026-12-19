@@ -2,30 +2,27 @@
   "defaults": {
     "hoverDelayMs": 90,
     "leaveDelayMs": 65,
-    "colorMode": "palette",
-    "targetPoints": 20500
+    "colorMode": "palette"
   },
   "specs": {
     "Role": {
       "src": "./assets/neofetch/role-shield.glb",
       "type": "model",
       "label": "role · devops & appsec shield",
-      "colorMode": "palette",
+      "colorMode": "rgb",
       "scale": 0.96,
-      "rotation": [0, 0, 0]
+      "rotation": [
+        0,
+        0,
+        0
+      ]
     },
     "Location": {
-      "src": "./assets/neofetch/location-potenza.svg",
-      "type": "photo",
-      "label": "location · potenza, it (2.5D photo)",
+      "src": "./assets/neofetch/location-lucania.glb",
+      "type": "model",
+      "label": "location · lucania, pin on potenza",
       "colorMode": "rgb",
-      "scale": 0.92,
-      "photo": {
-        "depth": 0.26,
-        "bgMask": "alpha",
-        "bgThreshold": 0.1,
-        "invertLuma": false
-      }
+      "scale": 1.0
     },
     "Focus": {
       "src": "./assets/neofetch/focus-prism.glb",
@@ -142,18 +139,18 @@
       }
     },
     "Projects": {
-      "src": "./assets/neofetch/projects-raytracer.glb",
+      "src": "./assets/neofetch/projects-github.glb",
       "type": "model",
-      "label": "projects · c++ monte carlo ray tracer",
+      "label": "projects · github repositories",
       "colorMode": "rgb",
       "scale": 0.96
     },
     "Status": {
-      "src": "./assets/neofetch/status-padlock.glb",
+      "src": "./assets/neofetch/status-tie.glb",
       "type": "model",
-      "label": "status · security & infrastructure",
+      "label": "status · employed at svelto! srl",
       "colorMode": "rgb",
-      "scale": 0.92
+      "scale": 0.96
     },
     "Contact": {
       "src": "./assets/neofetch/contact-envelope.glb",

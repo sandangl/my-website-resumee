@@ -38,7 +38,7 @@
     },
     {
       "key": "Projects",
-      "value": "2 public builds in ~/projects/",
+      "value": "3 public builds in ~/projects/",
       "command": "projects",
       "tone": "blue"
     },
@@ -121,6 +121,20 @@
         "Supports both CUDA GPU acceleration and CPU fallback with local Ollama vision models"
       ],
       "url": "https://github.com/sandangl/eustachian_monument"
+    },
+    {
+      "slug": "netflix-prize",
+      "name": "netflix_prize",
+      "year": "2025",
+      "tagline": "LLM-driven geometric image restoration & reconstruction (co-authored)",
+      "stack": ["Python", "Big Data", "Spark", "Machine Learning", "Recommendation Algorithm"],
+      "summary": "",
+      "highlights": [
+        "",
+        "",
+        ""
+      ],
+      "url": "netflix_prize"
     }
   ],
   "skills": {
@@ -143,7 +157,9 @@
     ],
     "devops & sec": [
       "Docker",
+      "Jenkins",
       "Linux",
+      "Kubernetes",
       "CI/CD",
       "AppSec Auditing",
       "Vulnerability Remediation",
