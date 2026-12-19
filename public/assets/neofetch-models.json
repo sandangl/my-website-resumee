@@ -8,7 +8,7 @@
     "Role": {
       "src": "./assets/neofetch/role-shield.glb",
       "type": "model",
-      "label": "role · devops & appsec shield",
+      "label": "Role · DevSecOps",
       "colorMode": "rgb",
       "scale": 0.96,
       "rotation": [
@@ -20,42 +20,42 @@
     "Location": {
       "src": "./assets/neofetch/location-lucania.glb",
       "type": "model",
-      "label": "location · lucania, pin on potenza",
+      "label": "Location · Potenza, Basilicata, Italy",
       "colorMode": "rgb",
       "scale": 1.0
     },
     "Focus": {
       "src": "./assets/neofetch/focus-prism.glb",
       "type": "model",
-      "label": "focus · 3D graphics & gen-ai prism",
+      "label": "Focus · 3D graphics & gen-ai",
       "colorMode": "palette",
       "scale": 0.95
     },
     "Experience": {
       "src": "./assets/neofetch/experience-rack.glb",
       "type": "model",
-      "label": "experience · svelto! srl cluster",
+      "label": "Experience · DevOps & Security Lead",
       "colorMode": "rgb",
       "scale": 0.94
     },
     "Education": {
       "src": "./assets/neofetch/education-cap.glb",
       "type": "model",
-      "label": "education · unibas 110L mortarboard",
+      "label": "Education · University of Basilicata",
       "colorMode": "rgb",
       "scale": 0.96
     },
     "Stack": {
       "src": "./assets/neofetch/stack-wrench.glb",
       "type": "model",
-      "label": "stack · engineering toolkit",
+      "label": "Stack · SOTA DevOps, Backend & Frontend technologies",
       "colorMode": "rgb",
       "scale": 0.96,
       "tokens": {
         "Java": {
           "src": "./assets/neofetch/stack-java.svg",
           "type": "photo",
-          "label": "stack · java",
+          "label": "Stack · Java",
           "colorMode": "rgb",
           "scale": 0.88,
           "photo": {
@@ -67,7 +67,7 @@
         "Quarkus": {
           "src": "./assets/neofetch/stack-quarkus.svg",
           "type": "photo",
-          "label": "stack · quarkus",
+          "label": "Stack · Quarkus",
           "colorMode": "rgb",
           "scale": 0.86,
           "photo": {
@@ -79,7 +79,7 @@
         "Angular": {
           "src": "./assets/neofetch/stack-angular.svg",
           "type": "photo",
-          "label": "stack · angular",
+          "label": "Stack · Angular",
           "colorMode": "rgb",
           "scale": 0.88,
           "photo": {
@@ -91,7 +91,7 @@
         "Nx": {
           "src": "./assets/neofetch/stack-nx.svg",
           "type": "photo",
-          "label": "stack · nx monorepo",
+          "label": "Stack · nx monorepo",
           "colorMode": "rgb",
           "scale": 0.88,
           "photo": {
@@ -103,7 +103,7 @@
         "C++": {
           "src": "./assets/neofetch/stack-cpp.svg",
           "type": "photo",
-          "label": "stack · iso c++",
+          "label": "Stack · ISO C++",
           "colorMode": "rgb",
           "scale": 0.88,
           "photo": {
@@ -115,7 +115,7 @@
         "Docker": {
           "src": "./assets/neofetch/stack-docker.svg",
           "type": "photo",
-          "label": "stack · docker",
+          "label": "Stack · Docker",
           "colorMode": "rgb",
           "scale": 0.9,
           "photo": {
@@ -127,7 +127,7 @@
         "Linux": {
           "src": "./assets/neofetch/stack-linux.svg",
           "type": "photo",
-          "label": "stack · gnu/linux",
+          "label": "Stack · GNU/Linux",
           "colorMode": "rgb",
           "scale": 0.9,
           "photo": {
@@ -141,21 +141,21 @@
     "Projects": {
       "src": "./assets/neofetch/projects-github.glb",
       "type": "model",
-      "label": "projects · github repositories",
+      "label": "Projects · GitHub repositories",
       "colorMode": "rgb",
       "scale": 0.96
     },
     "Status": {
       "src": "./assets/neofetch/status-tie.glb",
       "type": "model",
-      "label": "status · employed at svelto! srl",
+      "label": "Status · Consultant at Svelto! srl",
       "colorMode": "rgb",
       "scale": 0.96
     },
     "Contact": {
       "src": "./assets/neofetch/contact-at.glb",
       "type": "model",
-      "label": "contact · direct channel",
+      "label": "Contact · Direct channel",
       "colorMode": "palette",
       "scale": 0.94
     }

@@ -984,7 +984,7 @@ function sampleMeshesToCloud(
   }
 
   const totalCount = posList.length / 3;
-  const displayLabel = sourceLabel.toLowerCase() === 'mii-head.glb' ? '3D Mii bust' : sourceLabel;
+  const displayLabel = sourceLabel.toLowerCase() === 'mii-head.glb' ? '3D avatar bust' : sourceLabel;
   return {
     positions: new Float32Array(posList),
     normals: new Float32Array(normList),
