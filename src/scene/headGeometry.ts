@@ -15,6 +15,7 @@ export interface HeadPointCloudData {
   part: Float32Array;
   /** Photographic luminance [0..1] when baked from a real portrait photo */
   luma: Float32Array;
+  eye?: Float32Array;
   /** True when luminance texture drives shading (both 2.5D depth relief and 360° photo-textured head) */
   usePhotoTexture: boolean;
   /** True only for 2.5D neural depth relief (constrains gaze rotation & flattens Z) */
@@ -668,6 +669,7 @@ export function buildProceduralHeadCloud(): HeadPointCloudData {
 
 interface CollectedMeshPart {
   geometry: THREE.BufferGeometry;
+  isEye?: boolean;
   part: number;
   luma: number;
   densityWeight: number;
@@ -698,16 +700,19 @@ function classifyExternalMesh(obj: THREE.Mesh): Omit<CollectedMeshPart, 'geometr
     return { part: 2, luma: 0.86, densityWeight: 4.8, sizeMul: 0.88, decalPriority: 0, lowMist: true };
   }
   if (tag.includes('catchlight')) {
-    return { part: 4, luma: 1.0, densityWeight: 28.0, sizeMul: 1.16, decalPriority: 4, lowMist: true };
+    return { part: 4, luma: 1.0, densityWeight: 28.0, sizeMul: 1.16, decalPriority: 4, lowMist: true, isEye: true };
   }
   if (tag.includes('sclera')) {
-    return { part: 4, luma: 0.96, densityWeight: 9.5, sizeMul: 0.88, decalPriority: 1, lowMist: true };
+    return { part: 4, luma: 0.96, densityWeight: 9.5, sizeMul: 0.88, decalPriority: 1, lowMist: true, isEye: true };
   }
   if (tag.includes('iris')) {
-    return { part: 1, luma: 0.38, densityWeight: 11.0, sizeMul: 0.88, decalPriority: 2, lowMist: true };
+    return { part: 1, luma: 0.38, densityWeight: 11.0, sizeMul: 0.88, decalPriority: 2, lowMist: true, isEye: true };
   }
   if (tag.includes('pupil')) {
-    return { part: 1, luma: 0.03, densityWeight: 10.0, sizeMul: 0.92, decalPriority: 3, lowMist: true };
+    return { part: 1, luma: 0.03, densityWeight: 10.0, sizeMul: 0.92, decalPriority: 3, lowMist: true, isEye: true };
+  }
+  if (tag.includes('lash')) {
+    return { part: 1, luma: 0.09, densityWeight: 15.0, sizeMul: 0.94, decalPriority: 4, lowMist: true, isEye: true };
   }
   if (tag.includes('lash') || tag.includes('mouth') || tag.includes('smile')) {
     return { part: 1, luma: 0.09, densityWeight: 15.0, sizeMul: 0.94, decalPriority: 4, lowMist: true };
@@ -770,6 +775,7 @@ function sampleMeshesToCloud(
     ncx: number; ncy: number; ncz: number;
     part: number;
     luma: number;
+    isEye?: boolean;
     sizeMul: number;
     decalPriority: number;
     lowMist: boolean;
@@ -864,6 +870,7 @@ function sampleMeshesToCloud(
         ncx, ncy, ncz,
         part: item.part,
         luma: item.luma,
+        isEye: item.isEye,
         sizeMul: item.sizeMul,
         decalPriority: item.decalPriority,
         lowMist: item.lowMist,
@@ -878,6 +885,7 @@ function sampleMeshesToCloud(
   const ambList: number[] = [];
   const partList: number[] = [];
   const lumaList: number[] = [];
+  const eyeList: number[] = [];
 
   if (tris.length > 0 && totalWeight > 0) {
     let accepted = 0;
@@ -932,6 +940,7 @@ function sampleMeshesToCloud(
       ambList.push(0);
       partList.push(t.part);
       lumaList.push(t.luma);
+      eyeList.push(t.isEye ? 1 : 0);
       accepted += 1;
     }
   } else {
@@ -954,6 +963,7 @@ function sampleMeshesToCloud(
         ambList.push(0);
         partList.push(item.part);
         lumaList.push(item.luma);
+        eyeList.push(item.isEye ? 1 : 0);
       }
     }
   }
@@ -981,6 +991,7 @@ function sampleMeshesToCloud(
     const srcPart = partList[ptIdx];
     partList.push(srcPart === 2 || srcPart === 4 ? 0 : srcPart);
     lumaList.push(0.75);
+    eyeList.push(0);
   }
 
   const totalCount = posList.length / 3;
@@ -992,6 +1003,7 @@ function sampleMeshesToCloud(
     isAmbient: new Float32Array(ambList),
     part: new Float32Array(partList),
     luma: new Float32Array(lumaList),
+    eye: new Float32Array(eyeList),
     usePhotoTexture: false,
     isPhotoRelief: false,
     count: totalCount,

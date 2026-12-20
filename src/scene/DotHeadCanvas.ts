@@ -12,6 +12,7 @@ const VERTEX_SHADER = /* glsl */ `
   attribute float aIsAmbient;
   attribute float aPart;
   attribute float aLuma;
+  attribute float aEye;
   // Hover-morph: previous resting position (resampled to this cloud's count) and per-dot RGB
   attribute vec3 aFrom;
   attribute vec3 aColor;
@@ -33,6 +34,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float uMorph;
   uniform float uRgb;
   uniform float uNoBust;
+  uniform float uBlink;
 
   varying float vShade;
   varying float vRim;
@@ -41,6 +43,7 @@ const VERTEX_SHADER = /* glsl */ `
   varying float vAlpha;
   varying float vPart;
   varying float vLuma;
+  varying float vEye;
   varying vec3 vColor;
 
   // Compact 3D simplex-inspired periodic curl field (zero texture lookups)
@@ -93,6 +96,14 @@ const VERTEX_SHADER = /* glsl */ `
     float breath = smoothstep(0.0, 1.0, raw);
     float chestMask = smoothstep(0.05, -0.75, position.y);
     pos += (norm * 0.018 + vec3(0.0, 0.014, 0.0)) * breath * chestMask * motionMul;
+
+    // Blinking
+    float isHairV = step(0.5, aPart) * step(aPart, 1.5);
+    float eyeMask = aEye * (1.0 - uReducedMotion);
+    float isLash = isHairV * step(0.055, aLuma) * (1.0 - step(0.14, aLuma)) * eyeMask;
+    float isEyeInterior = eyeMask * (1.0 - isLash);
+    pos.y = mix(pos.y, 0.145, uBlink * isLash);
+
 
     // 3. Cursor hover ripple / parting into swirling mist
     float hoverEffect = 0.0;
@@ -147,6 +158,7 @@ const VERTEX_SHADER = /* glsl */ `
     vDepth = clamp((-mvPosition.z - 2.4) / 2.2, 0.0, 1.0);
     vPart = aPart;
     vLuma = aLuma;
+    vEye = eyeMask;
     vColor = aColor;
 
     // Base alpha: crisp sculpted dots on front planes, soft vapor fade on mist/back/bust bottom
@@ -167,6 +179,8 @@ const VERTEX_SHADER = /* glsl */ `
     float darkSkinAlpha = mix(0.28, 0.96, vShade * 0.88 + rim * 0.30);
     float lightSkinAlpha = mix(0.18, 0.58, (1.0 - vShade * 0.62) + rim * 0.34);
     float meshAlpha = mix(darkSkinAlpha, lightSkinAlpha, uIsLight) * bustBaseFade * meshCull;
+    float skinAlpha = meshAlpha;
+
 
     // Hair curls + crisp Mii brows / lashes / pupils / irises / smile
     float hairBaseAlpha = mix(0.76 + rim * 0.24, 0.82, uIsLight);
@@ -187,6 +201,7 @@ const VERTEX_SHADER = /* glsl */ `
     float wireAlpha = clamp(0.45 + vShade * 0.55, 0.0, 0.98) * bustBaseFade * meshCull;
     float scleraAlpha = mix(0.97, 0.06, uIsLight) * bustBaseFade * meshCull;
     meshAlpha = mix(meshAlpha, mix(wireAlpha, scleraAlpha, isScleraOrCatch), isWireEdge);
+    meshAlpha = mix(meshAlpha, skinAlpha, uBlink * isEyeInterior);
 
     // Photographic luminance mode (2.5D depth relief or 360° photo-textured skeletal head)
     float photoTone = mix(aLuma, 1.0 - aLuma, uIsLight);
@@ -246,6 +261,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uPhotoMode;
   uniform float uRgb;
   uniform float uDepthPass;
+  uniform float uBlink;
 
   varying float vShade;
   varying float vRim;
@@ -254,6 +270,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying float vAlpha;
   varying float vPart;
   varying float vLuma;
+  varying float vEye;
   varying vec3 vColor;
 
   void main() {
@@ -283,6 +300,8 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     vec3 meshColor = mix(uColorCore * 0.82, uColorHighlight, smoothstep(0.25, 0.92, vShade));
     meshColor = mix(meshColor, uColorRim, vRim * 0.34);
+
+    vec3 skinColor = meshColor;
 
     vec3 hairDark = mix(uColorCore * 0.32, uColorHighlight, uIsLight);
     vec3 hairLit = mix(mix(uColorMist, uColorCore, 0.52), mix(uColorCore, uColorMist, 0.28), uIsLight);
@@ -320,6 +339,10 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 wireTone = mix(uColorHighlight, uColorRim, 0.28);
     meshColor = mix(meshColor, wireTone, isWireEdge * (1.0 - isScleraOrCatch) * 0.65);
     meshColor = mix(meshColor, mix(uColorHighlight, uColorCore, uIsLight), isScleraOrCatch);
+
+    float isLashF = isBrowOrSmile * vEye;
+    float isEyeInteriorF = vEye * (1.0 - isLashF);
+    meshColor = mix(meshColor, skinColor, uBlink * isEyeInteriorF);
 
     // 2. Photographic neural-depth portrait shading mapped onto active terminal palette
     float pTone = mix(vLuma, 1.0 - vLuma, uIsLight);
@@ -383,6 +406,7 @@ export class DotHeadCanvas {
   // Coalescence & dissolve pulse state
   private coalesce = 0;
   private pulse = 0;
+  private blink = 0;
   private isPhotoRelief = false;
 
   // Hover-morph state (head <-> neofetch media)
@@ -395,8 +419,14 @@ export class DotHeadCanvas {
 
   // Window & pointer presence state
   private pointerinWindow = false;
+
+  // Gaze and Blinking timers
   private nextIdlePulseAt = 8;
   private nextWanderAt = 15;
+  private nextBlinkAt = 4;
+  private nextOpenAt = 0;
+  private blinkTarget = 0;
+  private pendingDoubleBlink = 0;
   private streakWanderCount = 0;
 
   private resizeObserver: ResizeObserver;
@@ -453,6 +483,7 @@ export class DotHeadCanvas {
       uMorph: { value: 1 },
       uRgb: { value: 0 },
       uNoBust: { value: 0 },
+      uBlink: { value: 0 },
       uColorCore: { value: new THREE.Color(theme.dots.core) },
       uColorHighlight: { value: new THREE.Color(theme.dots.highlight) },
       uColorMist: { value: new THREE.Color(theme.dots.mist) },
@@ -590,6 +621,7 @@ export class DotHeadCanvas {
     geometry.setAttribute('aIsAmbient', new THREE.BufferAttribute(cloud.isAmbient, 1));
     geometry.setAttribute('aPart', new THREE.BufferAttribute(cloud.part, 1));
     geometry.setAttribute('aLuma', new THREE.BufferAttribute(cloud.luma, 1));
+    geometry.setAttribute('aEye', new THREE.BufferAttribute(cloud.eye ?? new Float32Array(n), 1));
     geometry.setAttribute(
       'aColor',
       new THREE.BufferAttribute(cloud.colors ?? new Float32Array(n * 3), 3),
@@ -723,6 +755,7 @@ export class DotHeadCanvas {
       this.pulse = Math.max(0, this.pulse - dt * 0.72);
     } 
     
+    // Time-based random gazing while idle
     if (!this.pointerinWindow && !this.reducedMotion) {
       if (elapsed >= this.nextIdlePulseAt && this.pulse === 0) {
         this.triggerPulse()
@@ -744,12 +777,31 @@ export class DotHeadCanvas {
       this.nextWanderAt = Math.max(this.nextWanderAt, elapsed + 4); 
     }
 
+    // Time-based blinking
+    if (elapsed >= this.nextBlinkAt) {
+      this.blinkTarget = 1;
+      this.nextOpenAt = elapsed + 0.09;
+      const doubleBlink = !this.pendingDoubleBlink && Math.random() < 0.18;
+      this.pendingDoubleBlink = doubleBlink;
+      this.nextBlinkAt = doubleBlink
+        ? elapsed + 0.24 + Math.random() * 0.08
+        : elapsed + 3.0 + Math.random() * 2.5;
+    }
+    if (this.blinkTarget === 1 && elapsed >= this.nextOpenAt) {
+      this.blinkTarget = 0;
+    }
+
     // Frame-rate independent spring-damped head gaze tracking
-    const speed = this.calculateSpeedGaze();
-    const gazeEase = 1 - Math.exp(-speed * dt);
+    const gazeSpeed = this.calculateGazeSpeed();
+    const gazeEase = 1 - Math.exp(-gazeSpeed * dt);
     const swayMul = this.isPhotoRelief ? 0.45 : 1.0;
     const idleSwayX = this.reducedMotion ? 0 : Math.sin(elapsed * 0.55) * 0.035 * swayMul;
     const idleSwayY = this.reducedMotion ? 0 : Math.cos(elapsed * 0.42) * 0.022 * swayMul;
+
+    const blinkSpeed = this.calculateBlinkSpeed();
+    const blinkEase = 1 - Math.exp(-blinkSpeed * dt);
+
+    this.blink += (this.blinkTarget - this.blink) * blinkEase;
 
     const breath = this.reducedMotion? 0 : Math.pow(0.5 + 0.5 * Math.sin(elapsed * 1.4), 1.6);
 
@@ -771,6 +823,7 @@ export class DotHeadCanvas {
     this.material.uniforms.uTime.value = elapsed;
     this.material.uniforms.uCoalesce.value = this.coalesce;
     this.material.uniforms.uPulse.value = this.pulse;
+    this.material.uniforms.uBlink.value = this.blink;
     if (this.morph < 1) {
       this.morph = Math.min(1, this.morph + dt / MORPH_SECONDS);
       if (this.pendingMaterial && this.morph >= 0.34) {
@@ -791,11 +844,16 @@ export class DotHeadCanvas {
     return -1.0;
   }
 
-  private calculateSpeedGaze(): number {
+  private calculateGazeSpeed(): number {
     if (this.reducedMotion) return 2.8;
     if (!this.pointerinWindow) return 1.6;
     return 5.2
-  }    
+  }  
+  
+  private calculateBlinkSpeed(): number {
+    return this.blinkTarget === 1 ? 28 : 16; // fast shut, gentler open
+  }
+
   public dispose(): void {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
