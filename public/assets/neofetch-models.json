@@ -32,11 +32,11 @@
       "scale": 0.96
     },
     "Experience": {
-      "src": "./assets/neofetch/experience-rack.glb",
+      "src": "./assets/neofetch/experience-suitcase.glb",
       "type": "model",
-      "label": "Experience · DevOps & Security Lead",
+      "label": "experience · svelto! srl",
       "colorMode": "rgb",
-      "scale": 0.94
+      "scale": 0.96
     },
     "Education": {
       "src": "./assets/neofetch/education-cap.glb",

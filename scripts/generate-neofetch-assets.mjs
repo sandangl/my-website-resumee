@@ -268,42 +268,73 @@ function buildFocusMagnifier() {
   );
 }
 
-/* ---------------- 3. Experience: 3D DevOps Server Blade Cluster ---------------- */
-function buildExperienceRack() {
-  const blades = [];
-  const leds = [];
-  for (const y of [0.52, 0.0, -0.52]) {
-    blades.push(
-      transformed(new THREE.BoxGeometry(1.26, 0.34, 0.78), {
-        pos: [0, y, 0],
-        rot: [0.14, -0.38, 0],
-      }),
-    );
-    for (let i = 0; i < 3; i++) {
-      leds.push(
-        transformed(new THREE.SphereGeometry(0.055, 12, 10), {
-          pos: [-0.36 + i * 0.16, y, 0.42],
-          rot: [0.14, -0.38, 0],
-        }),
-      );
-    }
-  }
-  const pillarL = transformed(new THREE.CylinderGeometry(0.05, 0.05, 1.56, 14), {
-    pos: [-0.56, 0, -0.28],
-    rot: [0.14, -0.38, 0],
+/* ---------------- 3. Experience: 3D Leather Suitcase / Briefcase ---------------- */
+function buildExperienceSuitcase() {
+  const rot = [0.10, -0.26, 0];
+
+  // Beveled rounded briefcase body
+  const body = transformed(
+    new THREE.ExtrudeGeometry(makeRoundedRectShape(1.48, 1.02, 0.14), {
+      depth: 0.42,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.04,
+      bevelSegments: 3,
+      curveSegments: 16,
+    }),
+    { pos: [0, -0.10, -0.21] },
+  );
+
+  // Horizontal center seam / lid rim + two vertical leather straps
+  const seam = transformed(new THREE.BoxGeometry(1.58, 0.065, 0.50), {
+    pos: [0, 0.08, 0],
   });
-  const pillarR = transformed(new THREE.CylinderGeometry(0.05, 0.05, 1.56, 14), {
-    pos: [0.56, 0, 0.28],
-    rot: [0.14, -0.38, 0],
+  const strapL = transformed(new THREE.BoxGeometry(0.11, 1.12, 0.55), {
+    pos: [-0.42, -0.10, 0],
+  });
+  const strapR = transformed(new THREE.BoxGeometry(0.11, 1.12, 0.55), {
+    pos: [0.42, -0.10, 0],
+  });
+
+  // Arched top carry handle
+  const handleArch = transformed(
+    new THREE.TorusGeometry(0.24, 0.055, 14, 32, Math.PI),
+    { pos: [0, 0.46, 0] },
+  );
+  const mountL = transformed(new THREE.BoxGeometry(0.12, 0.12, 0.14), {
+    pos: [-0.24, 0.44, 0],
+  });
+  const mountR = transformed(new THREE.BoxGeometry(0.12, 0.12, 0.14), {
+    pos: [0.24, 0.44, 0],
+  });
+
+  // Twin brass front clasps
+  const claspL = transformed(new THREE.BoxGeometry(0.16, 0.16, 0.09), {
+    pos: [-0.42, 0.08, 0.28],
+  });
+  const claspR = transformed(new THREE.BoxGeometry(0.16, 0.16, 0.09), {
+    pos: [0.42, 0.08, 0.28],
   });
 
   writeGlb(
     [
-      { name: 'server_blades', geometry: mergeGeometries(blades), color: '#64768c' },
-      { name: 'rack_rails', geometry: mergeGeometries([pillarL, pillarR]), color: '#2b303a' },
-      { name: 'status_leds', geometry: mergeGeometries(leds), color: '#98bb6c' },
+      { name: 'suitcase_body', geometry: transformed(body, { rot }), color: '#8c5a3c', roughness: 0.58, metalness: 0.06 },
+      {
+        name: 'suitcase_trim',
+        geometry: transformed(mergeGeometries([seam, strapL, strapR, handleArch]), { rot }),
+        color: '#5a3622',
+        roughness: 0.52,
+        metalness: 0.08,
+      },
+      {
+        name: 'suitcase_hardware',
+        geometry: transformed(mergeGeometries([mountL, mountR, claspL, claspR]), { rot }),
+        color: '#dca561',
+        roughness: 0.28,
+        metalness: 0.72,
+      },
     ],
-    'experience-rack.glb',
+    'experience-suitcase.glb',
   );
 }
 
@@ -1070,7 +1101,7 @@ function buildStackLinux() {
 
 buildRoleShield();
 buildFocusMagnifier();
-buildExperienceRack();
+buildExperienceSuitcase();
 buildEducationCap();
 buildStackWrench();
 buildProjectsGithub();
