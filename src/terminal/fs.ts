@@ -56,27 +56,29 @@ export class VirtualFS {
       };
     }
 
-    const resumeLines = [
-      `# ${PORTFOLIO.fullName}`,
-      '',
-      '## Experience',
-      ...PORTFOLIO.experience.flatMap((exp) => [
-        `${exp.period}  |  ${exp.role}`,
-        `               ${exp.org} · ${exp.location}`,
-        `               ${exp.summary}`,
+    const resumeContent =
+      PORTFOLIO.resumeMarkdown ||
+      [
+        `# ${PORTFOLIO.fullName}`,
         '',
-      ]),
-      '## Education',
-      ...PORTFOLIO.education.flatMap((edu) => [
-        `${edu.period}  |  ${edu.degree}`,
-        `               ${edu.institution}`,
-        `               ${edu.note}`,
+        '## Experience',
+        ...PORTFOLIO.experience.flatMap((exp) => [
+          `${exp.period}  |  ${exp.role}`,
+          `               ${exp.org} · ${exp.location}`,
+          `               ${exp.summary}`,
+          '',
+        ]),
+        '## Education',
+        ...PORTFOLIO.education.flatMap((edu) => [
+          `${edu.period}  |  ${edu.degree}`,
+          `               ${edu.institution}`,
+          `               ${edu.note}`,
+          '',
+        ]),
+        `Languages: ${PORTFOLIO.languages.join(' · ')}`,
         '',
-      ]),
-      `Languages: ${PORTFOLIO.languages.join(' · ')}`,
-      '',
-      'Run `skills` or `projects` to inspect technical focus and public builds.',
-    ];
+        'Run `skills` or `projects` to inspect technical focus and public builds.',
+      ].join('\n');
 
     const skillsLines = Object.entries(PORTFOLIO.skills).map(
       ([group, items]) => `${group.padEnd(14, ' ')}  ${items.join(' · ')}`,
@@ -122,9 +124,9 @@ export class VirtualFS {
         'resume.md': {
           type: 'file',
           name: 'resume.md',
-          size: `${resumeLines.join('\n').length}B`,
+          size: `${resumeContent.length}B`,
           updated: '2026-12',
-          content: resumeLines.join('\n'),
+          content: resumeContent,
         },
         'skills.txt': {
           type: 'file',

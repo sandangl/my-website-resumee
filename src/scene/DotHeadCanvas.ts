@@ -426,7 +426,7 @@ export class DotHeadCanvas {
   private nextBlinkAt = 4;
   private nextOpenAt = 0;
   private blinkTarget = 0;
-  private pendingDoubleBlink = 0;
+  private pendingDoubleBlink = false;
   private streakWanderCount = 0;
 
   private resizeObserver: ResizeObserver;

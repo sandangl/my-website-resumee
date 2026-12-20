@@ -1,7 +1,10 @@
 /**
- * Portfolio identity, neofetch resume specs, experience, education,
- * featured GitHub projects, and 3D portrait paths loaded from ./assets/portfolio.json.
+ * Portfolio identity, neofetch specs, and 3D portrait paths loaded from
+ * `./assets/portfolio.json`. Resume prose (about, experience, education,
+ * languages, projects, skills, contact) is loaded from `./assets/resume.md`.
  */
+
+import { loadResume, type ContactInfo } from './resume';
 
 export interface SpecEntry {
   key: string;
@@ -57,14 +60,9 @@ export interface PortfolioConfig {
   languages: string[];
   projects: ProjectEntry[];
   skills: Record<string, string[]>;
-  contact: {
-    email: string;
-    github: string;
-    linkedin?: string;
-    location: string;
-    note?: string;
-  };
+  contact: ContactInfo;
   quickCommands: { cmd: string; label: string }[];
+  resumeMarkdown: string;
 }
 
 export let PORTFOLIO: PortfolioConfig = {
@@ -87,13 +85,29 @@ export let PORTFOLIO: PortfolioConfig = {
     location: '',
   },
   quickCommands: [],
+  resumeMarkdown: '',
 };
 
-export async function loadPortfolio(url = './assets/portfolio.json'): Promise<PortfolioConfig> {
-  const res = await fetch(url);
+export async function loadPortfolio(
+  portfolioUrl = './assets/portfolio.json',
+  resumeUrl = './assets/resume.md',
+): Promise<PortfolioConfig> {
+  const [res, resume] = await Promise.all([fetch(portfolioUrl), loadResume(resumeUrl)]);
   if (!res.ok) {
     throw new Error(`Failed to load portfolio JSON (${res.status} ${res.statusText})`);
   }
-  PORTFOLIO = (await res.json()) as PortfolioConfig;
+  const base = (await res.json()) as Partial<PortfolioConfig>;
+  PORTFOLIO = {
+    ...PORTFOLIO,
+    ...base,
+    about: resume.about,
+    experience: resume.experience,
+    education: resume.education,
+    languages: resume.languages,
+    projects: resume.projects,
+    skills: resume.skills,
+    contact: resume.contact,
+    resumeMarkdown: resume.raw,
+  };
   return PORTFOLIO;
 }

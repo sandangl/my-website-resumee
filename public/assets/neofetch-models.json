@@ -27,14 +27,14 @@
     "Focus": {
       "src": "./assets/neofetch/focus-magnifier.glb",
       "type": "model",
-      "label": "focus · 3D graphics & gen-ai",
+      "label": "Focus · DevOps & IT Security",
       "colorMode": "rgb",
       "scale": 0.96
     },
     "Experience": {
       "src": "./assets/neofetch/experience-suitcase.glb",
       "type": "model",
-      "label": "experience · svelto! srl",
+      "label": "Experience · Security lead @ Svelto! srl",
       "colorMode": "rgb",
       "scale": 0.96
     },
@@ -55,42 +55,42 @@
         "Java": {
           "src": "./assets/neofetch/stack-java.glb",
           "type": "model",
-          "label": "stack · java",
+          "label": "Stack · Java",
           "colorMode": "rgb",
           "scale": 0.94
         },
         "Quarkus": {
           "src": "./assets/neofetch/stack-quarkus.glb",
           "type": "model",
-          "label": "stack · quarkus",
+          "label": "Stack · Quarkus",
           "colorMode": "rgb",
           "scale": 0.96
         },
         "Angular": {
           "src": "./assets/neofetch/stack-angular.glb",
           "type": "model",
-          "label": "stack · angular",
+          "label": "Stack · Angular",
           "colorMode": "rgb",
           "scale": 0.95
         },
         "Python": {
           "src": "./assets/neofetch/stack-python.glb",
           "type": "model",
-          "label": "stack · python",
+          "label": "Stack · Python",
           "colorMode": "rgb",
           "scale": 0.94
         },
         "Docker": {
           "src": "./assets/neofetch/stack-docker.glb",
           "type": "model",
-          "label": "stack · docker",
+          "label": "Stack · Docker",
           "colorMode": "rgb",
           "scale": 0.95
         },
         "Linux": {
           "src": "./assets/neofetch/tux.svg",
           "type": "photo",
-          "label": "stack · gnu/linux",
+          "label": "Stack · GNU/Linux",
           "colorMode": "rgb",
           "scale": 0.96,
           "photo": {
