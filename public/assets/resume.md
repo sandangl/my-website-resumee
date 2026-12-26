@@ -86,6 +86,6 @@ Big Data 2024/2025 project implementing a distributed collaborative-filtering re
 
 ## Contact
 
-- **email:** emanuelepio.santangelo@gmail.com
+- **email:** hi@emanuelesantangelo.dev
 - **github:** https://github.com/sandangl
 - **location:** Potenza, Basilicata, Italy
