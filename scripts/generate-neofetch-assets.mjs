@@ -318,18 +318,18 @@ function buildExperienceSuitcase() {
 
   writeGlb(
     [
-      { name: 'suitcase_body', geometry: transformed(body, { rot }), color: '#8c5a3c', roughness: 0.58, metalness: 0.06 },
+      { name: 'suitcase_body', geometry: transformed(body, { rot }), color: '#b87344', roughness: 0.58, metalness: 0.06 },
       {
         name: 'suitcase_trim',
         geometry: transformed(mergeGeometries([seam, strapL, strapR, handleArch]), { rot }),
-        color: '#5a3622',
+        color: '#1f0e05',
         roughness: 0.52,
         metalness: 0.08,
       },
       {
         name: 'suitcase_hardware',
         geometry: transformed(mergeGeometries([mountL, mountR, claspL, claspR]), { rot }),
-        color: '#dca561',
+        color: '#ffea8a',
         roughness: 0.28,
         metalness: 0.72,
       },

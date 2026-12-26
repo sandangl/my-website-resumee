@@ -81,7 +81,7 @@ Big Data 2024/2025 project implementing a distributed collaborative-filtering re
 
 - **languages:** Java · TypeScript / JS · C / C++ · Python · C# · Kotlin · R · Shell (zsh / bash)
 - **web & backend:** Quarkus · Angular · Nx · Tailwind CSS (DaisyUI) · MongoDB
-- **devops & sec:** Docker · Jenkins · Linux · Kubernetes · CI/CD · AppSec Auditing · Vulnerability Remediation · Git
+- **devops & sec:** Docker · Jenkins · Linux · Kubernetes · CI/CD · AppSec Auditing · Vulnerability Remediation · Agent-assisted AppSec & Remediation · Git
 - **graphics & ai:** C++ Ray Tracing · 3D Modeling · Gen-AI / Image RAG · PyTorch / Ollama · Probability & Statistics
 
 ## Contact
